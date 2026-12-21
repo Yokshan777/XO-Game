@@ -7,7 +7,7 @@ export default function HomePage() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 px-4 py-12 sm:px-6 sm:py-16">
       <section className="mx-auto flex max-w-2xl flex-col items-center gap-6 text-center">
-        <Badge variant="mint">Phase 2 · Authentication Ready</Badge>
+        <Badge variant="mint">Real-Time Three-Mark Tic-Tac-Toe</Badge>
         <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
           Think three moves ahead in{" "}
           <span className="text-purple">If</span>{" "}
@@ -18,12 +18,12 @@ export default function HomePage() {
           persistent rooms, integrated chat, and competitive leaderboards.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-          <Link href="/login">
+          <Link href="/room/create">
             <Button variant="primary" size="lg">
               Create Room
             </Button>
           </Link>
-          <Link href="/login">
+          <Link href="/room/join">
             <Button variant="outline" size="lg">
               Join Room
             </Button>

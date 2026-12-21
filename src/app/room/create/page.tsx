@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { useRouter } from "next/navigation";
@@ -24,7 +25,22 @@ export default function CreateRoomPage() {
   const [roomCode, setRoomCode] = useState<string | null>(null);
 
   if (!user) {
-    return null;
+    return (
+      <div className="flex min-h-[70vh] flex-col items-center justify-center px-4 py-12">
+        <Card padding="lg" className="w-full max-w-md text-center">
+          <BrandMark className="mx-auto mb-3 justify-center" />
+          <h2 className="text-xl font-bold text-foreground">Sign in to create a room</h2>
+          <p className="mt-2 text-sm text-muted">
+            Sign in with your account or enter quickly as a guest.
+          </p>
+          <Link href="/login" className="mt-5 block">
+            <Button variant="primary" fullWidth>
+              Sign in / Play as Guest
+            </Button>
+          </Link>
+        </Card>
+      </div>
+    );
   }
 
   const handleCreate = async () => {

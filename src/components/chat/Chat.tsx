@@ -1,56 +1,100 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { format } from "date-fns";
+import { Send } from "lucide-react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
-import { format } from "date-fns";
 
 interface ChatProps {
   roomId: string;
+  isExpanded?: boolean;
+  onUnreadCountChange?: (count: number) => void;
+  className?: string;
 }
 
-interface ChatMessageWithSender {
+interface ChatMessageItem {
   id: string;
   sender_id: string;
   message: string;
   created_at: string;
-  sender_username?: string;
+  sender_username: string;
 }
 
-export function Chat({ roomId }: ChatProps) {
+let _supabase: ReturnType<typeof createBrowserSupabaseClient> | null = null;
+function getSupabase() {
+  if (!_supabase) {
+    _supabase = createBrowserSupabaseClient();
+  }
+  return _supabase;
+}
+
+export function Chat({
+  roomId,
+  isExpanded = true,
+  onUnreadCountChange,
+  className,
+}: ChatProps) {
   const { user } = useAuth();
-  const supabase = createBrowserSupabaseClient();
-  const [messages, setMessages] = useState<Array<{ id: string; sender_id: string; message: string; created_at: string; sender_username?: string }>>([]);
+  const [messages, setMessages] = useState<ChatMessageItem[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [loadingHistory, setLoadingHistory] = useState(true);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
+  const isExpandedRef = useRef(isExpanded);
 
-  // Fetch initial messages
   useEffect(() => {
+    isExpandedRef.current = isExpanded;
+    if (isExpanded) {
+      setUnreadCount(0);
+      onUnreadCountChange?.(0);
+    }
+  }, [isExpanded, onUnreadCountChange]);
+
+  useEffect(() => {
+    onUnreadCountChange?.(unreadCount);
+  }, [unreadCount, onUnreadCountChange]);
+
+  // Fetch persistent message history + subscribe to real-time inserts
+  useEffect(() => {
+    const supabase = getSupabase();
+    let active = true;
+
     const fetchMessages = async () => {
+      setLoadingHistory(true);
       const { data, error } = await supabase
         .from("messages")
-        .select("*, profiles(username)")
+        .select("id, sender_id, message, created_at, profiles(username)")
         .eq("room_id", roomId)
         .order("created_at", { ascending: true });
 
+      if (!active) return;
       if (!error && data) {
-        setMessages(data as unknown as ChatMessageWithSender[]);
-        setUnreadCount(0);
+        const mapped: ChatMessageItem[] = data.map((row) => {
+          const prof = (row as unknown as { profiles?: { username?: string } | null })
+            .profiles;
+          return {
+            id: row.id,
+            sender_id: row.sender_id,
+            message: row.message,
+            created_at: row.created_at,
+            sender_username: prof?.username ?? "Player",
+          };
+        });
+        setMessages(mapped);
       }
+      setLoadingHistory(false);
     };
 
-    fetchMessages();
+    void fetchMessages();
 
-    // Subscribe to new messages
     const channel = supabase.channel(`room:${roomId}:chat`);
-
     channel
       .on(
         "postgres_changes",
@@ -60,97 +104,137 @@ export function Chat({ roomId }: ChatProps) {
           table: "messages",
           filter: `room_id=eq.${roomId}`,
         },
-        (payload) => {
-          const newMessage = payload.new as unknown as ChatMessageWithSender;
+        async (payload) => {
+          const raw = payload.new as {
+            id: string;
+            sender_id: string;
+            message: string;
+            created_at: string;
+          };
+
+          const { data: profile } = await supabase
+            .from("profiles")
+            .select("username")
+            .eq("id", raw.sender_id)
+            .maybeSingle();
+
+          const incoming: ChatMessageItem = {
+            id: raw.id,
+            sender_id: raw.sender_id,
+            message: raw.message,
+            created_at: raw.created_at,
+            sender_username: profile?.username ?? "Player",
+          };
+
           setMessages((prev) => {
-            const exists = prev.some((m) => m.id === newMessage.id);
-            if (exists) return prev;
-            return [...prev, newMessage];
+            if (prev.some((m) => m.id === incoming.id)) return prev;
+            return [...prev, incoming];
           });
-          // If the message is from another user, increment unread
-          if (newMessage.sender_id !== user?.id) {
+
+          if (raw.sender_id !== user?.id && !isExpandedRef.current) {
             setUnreadCount((c) => c + 1);
           }
         }
       )
       .subscribe();
 
-    channelRef.current = channel;
-
     return () => {
-      supabase.removeChannel(channel);
+      active = false;
+      void supabase.removeChannel(channel);
     };
-  }, [supabase, roomId, user?.id]);
+  }, [roomId, user?.id]);
 
-  // Scroll to bottom
+  // Auto-scroll when expanded and messages update
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+    if (isExpanded) {
+      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages, isExpanded]);
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!input.trim() || !user) return;
+    const trimmed = input.trim();
+    if (!trimmed || !user || sending) return;
 
     setSending(true);
+    setSendError(null);
     try {
+      const supabase = getSupabase();
       const { error } = await supabase.from("messages").insert({
         room_id: roomId,
         sender_id: user.id,
-        message: input.trim(),
+        message: trimmed,
       });
 
-      if (error) throw error;
+      if (error) throw new Error(error.message);
       setInput("");
     } catch (err) {
-      console.error("Failed to send message:", err);
+      setSendError(err instanceof Error ? err.message : "Failed to send message");
     } finally {
       setSending(false);
     }
   };
 
-  const handleMarkRead = () => {
-    setUnreadCount(0);
-  };
-
   return (
-    <Card padding="md" className="flex flex-col h-full gap-3">
+    <Card padding="md" className={`flex flex-col gap-3 ${className ?? ""}`}>
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-muted">Chat</h3>
+        <h3 className="text-sm font-semibold text-foreground">Room Chat</h3>
         {unreadCount > 0 ? (
-          <Badge variant="mint" onClick={handleMarkRead} className="cursor-pointer">
-            {unreadCount} unread
-          </Badge>
-        ) : null}
+          <Badge variant="mint">{unreadCount} unread</Badge>
+        ) : (
+          <span className="text-xs text-muted">Persistent history</span>
+        )}
       </div>
 
-      <div className="flex-1 min-h-[200px] max-h-[400px] overflow-y-auto border border-border rounded-lg bg-surface p-3 space-y-2 scroll-smooth">
-        {messages.length === 0 ? (
-          <p className="text-xs text-muted text-center">No messages yet</p>
+      <div
+        className="flex-1 min-h-[220px] max-h-[340px] overflow-y-auto rounded-xl border border-border bg-background p-3 space-y-2.5"
+        aria-live="polite"
+      >
+        {loadingHistory ? (
+          <p className="py-8 text-center text-xs text-muted">
+            Loading conversation...
+          </p>
+        ) : messages.length === 0 ? (
+          <p className="py-8 text-center text-xs text-muted">
+            No messages yet. Say hello to your opponent!
+          </p>
         ) : (
           messages.map((msg) => {
             const isMine = msg.sender_id === user?.id;
-            const time = msg.created_at ? format(new Date(msg.created_at), "h:mm a") : "";
+            const time = msg.created_at
+              ? format(new Date(msg.created_at), "h:mm a")
+              : "";
             return (
               <div
                 key={msg.id}
-                className={`flex ${
-                  isMine ? "justify-end" : "justify-start"
-                }`}
+                className={`flex ${isMine ? "justify-end" : "justify-start"}`}
               >
                 <div
-                  className={`max-w-[80%] rounded-lg p-2 text-sm ${
+                  className={`max-w-[82%] rounded-2xl px-3.5 py-2 text-sm ${
                     isMine
-                      ? "bg-purple text-purple-soft self-end"
-                      : "bg-subtle text-foreground self-start"
+                      ? "bg-purple text-white rounded-br-sm"
+                      : "bg-surface border border-border text-foreground rounded-bl-sm"
                   }`}
                 >
-                  <div className="flex items-center gap-1.5 mb-1">
-                    <span className="text-xs font-bold">
-                      {isMine ? "You" : msg.sender_username ?? "Player"}
+                  <div className="mb-0.5 flex items-center gap-2">
+                    <span
+                      className={`text-[11px] font-semibold ${
+                        isMine ? "text-white/90" : "text-muted"
+                      }`}
+                    >
+                      {isMine ? "You" : msg.sender_username}
                     </span>
-                    <span className="text-[10px] text-muted">{time}</span>
+                    <span
+                      className={`text-[10px] ${
+                        isMine ? "text-white/70" : "text-muted/80"
+                      }`}
+                    >
+                      {time}
+                    </span>
                   </div>
-                  <div>{msg.message}</div>
+                  <p className="break-words whitespace-pre-wrap leading-snug">
+                    {msg.message}
+                  </p>
                 </div>
               </div>
             );
@@ -159,20 +243,34 @@ export function Chat({ roomId }: ChatProps) {
         <div ref={messagesEndRef} />
       </div>
 
-      <form onSubmit={handleSend} className="flex gap-2">
-        <Input
-          placeholder="Type a message..."
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          disabled={!user}
-        />
+      {sendError ? (
+        <p className="text-xs text-danger" role="alert">
+          {sendError}
+        </p>
+      ) : null}
+
+      <form onSubmit={handleSend} className="flex items-center gap-2">
+        <div className="flex-1">
+          <Input
+            placeholder={
+              user ? "Type a message..." : "Sign in to send messages"
+            }
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            disabled={!user || sending}
+            maxLength={500}
+            aria-label="Chat message"
+          />
+        </div>
         <Button
           type="submit"
           variant="primary"
-          size="sm"
+          size="md"
           disabled={!user || sending || !input.trim()}
+          aria-label="Send message"
         >
-          Send
+          <Send className="h-4 w-4" aria-hidden="true" />
+          <span className="hidden sm:inline">Send</span>
         </Button>
       </form>
     </Card>

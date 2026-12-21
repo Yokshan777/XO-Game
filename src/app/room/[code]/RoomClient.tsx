@@ -1,8 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, Copy, Link2, RefreshCw, Wifi, WifiOff } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  Gamepad2,
+  Link2,
+  MessageSquare,
+  RefreshCw,
+  Wifi,
+  WifiOff,
+} from "lucide-react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useRealtimeRoom } from "@/hooks/useRealtimeRoom";
@@ -50,6 +61,20 @@ export function RoomClient({ initialRoom, roomCode }: RoomClientProps) {
   const [copiedLink, setCopiedLink] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Mobile independently collapsible sections (Game expanded, Chat collapsed by default)
+  const [mobileGameOpen, setMobileGameOpen] = useState(true);
+  const [mobileChatOpen, setMobileChatOpen] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(false);
+  const [unreadChatCount, setUnreadChatCount] = useState(0);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const update = () => setIsDesktop(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
   const playerX = participants.find((p) => p.player_symbol === "X");
   const playerO = participants.find((p) => p.player_symbol === "O");
   const myParticipant = participants.find((p) => p.user_id === user?.id);
@@ -57,9 +82,11 @@ export function RoomClient({ initialRoom, roomCode }: RoomClientProps) {
   const isFull = participants.length >= 2;
 
   const playerXName =
-    playerX?.profiles?.username ?? (playerX ? "Player X" : "Waiting for player...");
+    playerX?.profiles?.username ??
+    (playerX ? "Player X" : "Waiting for player...");
   const playerOName =
-    playerO?.profiles?.username ?? (playerO ? "Player O" : "Waiting for player...");
+    playerO?.profiles?.username ??
+    (playerO ? "Player O" : "Waiting for player...");
 
   const playerXOnline = playerX ? onlineUserIds.has(playerX.user_id) : false;
   const playerOOnline = playerO ? onlineUserIds.has(playerO.user_id) : false;
@@ -123,13 +150,14 @@ export function RoomClient({ initialRoom, roomCode }: RoomClientProps) {
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-5 sm:px-6">
+        {/* Room Header */}
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div className="flex items-center gap-3">
             <BrandMark showWordmark={false} />
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-xl font-bold text-foreground">
+                <h1 className="text-lg font-bold text-foreground sm:text-xl">
                   Room{" "}
                   <span className="font-mono tracking-wider">{roomCode}</span>
                 </h1>
@@ -189,67 +217,79 @@ export function RoomClient({ initialRoom, roomCode }: RoomClientProps) {
         )}
 
         {/* Player Identity & Presence Cards */}
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Card padding="md" className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-purple/25 bg-purple-soft text-lg font-bold text-purple">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4">
+          <Card padding="sm" className="flex items-center justify-between gap-2 sm:p-4">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl border border-purple/25 bg-purple-soft text-base sm:text-lg font-bold text-purple">
                 X
               </div>
               <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <p className="truncate text-sm font-semibold text-foreground">
+                <div className="flex items-center gap-1.5">
+                  <p className="truncate text-xs sm:text-sm font-semibold text-foreground">
                     {playerXName}
                   </p>
                   {playerX?.user_id === user?.id ? (
-                    <Badge variant="purple">You</Badge>
-                  ) : null}
-                  {playerX?.profiles?.is_guest ? (
-                    <Badge variant="neutral">Guest</Badge>
+                    <Badge variant="purple" className="hidden sm:inline-flex">
+                      You
+                    </Badge>
                   ) : null}
                 </div>
-                <p className="text-xs text-muted">Player X</p>
+                <p className="text-[11px] text-muted">
+                  Player X {playerX?.profiles?.is_guest ? "· Guest" : ""}
+                </p>
               </div>
             </div>
             {playerX ? (
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted shrink-0">
+              <span
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-muted shrink-0"
+                title={playerXOnline ? "Online" : "Away"}
+              >
                 <span
                   className={`h-2 w-2 rounded-full ${
                     playerXOnline ? "bg-mint" : "bg-border-strong"
                   }`}
                 />
-                {playerXOnline ? "Online" : "Away"}
+                <span className="hidden sm:inline">
+                  {playerXOnline ? "Online" : "Away"}
+                </span>
               </span>
             ) : null}
           </Card>
 
-          <Card padding="md" className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-orange/25 bg-orange-soft text-lg font-bold text-orange">
+          <Card padding="sm" className="flex items-center justify-between gap-2 sm:p-4">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl border border-orange/25 bg-orange-soft text-base sm:text-lg font-bold text-orange">
                 O
               </div>
               <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <p className="truncate text-sm font-semibold text-foreground">
+                <div className="flex items-center gap-1.5">
+                  <p className="truncate text-xs sm:text-sm font-semibold text-foreground">
                     {playerOName}
                   </p>
                   {playerO?.user_id === user?.id ? (
-                    <Badge variant="orange">You</Badge>
-                  ) : null}
-                  {playerO?.profiles?.is_guest ? (
-                    <Badge variant="neutral">Guest</Badge>
+                    <Badge variant="orange" className="hidden sm:inline-flex">
+                      You
+                    </Badge>
                   ) : null}
                 </div>
-                <p className="text-xs text-muted">Player O</p>
+                <p className="text-[11px] text-muted">
+                  Player O {playerO?.profiles?.is_guest ? "· Guest" : ""}
+                </p>
               </div>
             </div>
             {playerO ? (
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted shrink-0">
+              <span
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-muted shrink-0"
+                title={playerOOnline ? "Online" : "Away"}
+              >
                 <span
                   className={`h-2 w-2 rounded-full ${
                     playerOOnline ? "bg-mint" : "bg-border-strong"
                   }`}
                 />
-                {playerOOnline ? "Online" : "Away"}
+                <span className="hidden sm:inline">
+                  {playerOOnline ? "Online" : "Away"}
+                </span>
               </span>
             ) : null}
           </Card>
@@ -298,10 +338,40 @@ export function RoomClient({ initialRoom, roomCode }: RoomClientProps) {
           </Card>
         )}
 
-        {/* Active / Completed Game + Chat */}
-        {isFull && game && (
-          <div className="grid gap-6 lg:grid-cols-3">
-            <div className="lg:col-span-2">
+        {/* Active / Completed Game + Integrated Chat
+            Desktop: Board prominently displayed with Chat directly underneath.
+            Mobile: Independently collapsible Game (default open) & Chat (default collapsed),
+            both kept mounted to preserve board state, scroll position, drafts, and subscriptions. */}
+        {isFull && game ? (
+          <div className="flex flex-col gap-4">
+            {/* Mobile Game Collapsible Header */}
+            <div className="lg:hidden">
+              <button
+                type="button"
+                onClick={() => setMobileGameOpen((v) => !v)}
+                aria-expanded={mobileGameOpen}
+                className="flex w-full items-center justify-between rounded-2xl border border-border bg-surface px-4 py-3 text-left text-sm font-semibold text-foreground transition-colors hover:bg-subtle cursor-pointer"
+              >
+                <span className="flex items-center gap-2">
+                  <Gamepad2 className="h-4 w-4 text-purple" aria-hidden="true" />
+                  Game Board
+                  <Badge
+                    variant={
+                      game.current_turn === "X" ? "purple" : "orange"
+                    }
+                  >
+                    Turn: {game.current_turn}
+                  </Badge>
+                </span>
+                {mobileGameOpen ? (
+                  <ChevronUp className="h-4 w-4 text-muted" />
+                ) : (
+                  <ChevronDown className="h-4 w-4 text-muted" />
+                )}
+              </button>
+            </div>
+
+            <div className={mobileGameOpen ? "block" : "hidden lg:block"}>
               <Board
                 roomId={room.id}
                 gameId={game.id}
@@ -315,11 +385,49 @@ export function RoomClient({ initialRoom, roomCode }: RoomClientProps) {
                 playerOName={playerOName}
               />
             </div>
-            <div className="flex flex-col">
-              <Chat roomId={room.id} />
+
+            {/* Mobile Chat Collapsible Header */}
+            <div className="lg:hidden">
+              <button
+                type="button"
+                onClick={() => setMobileChatOpen((v) => !v)}
+                aria-expanded={mobileChatOpen}
+                className="flex w-full items-center justify-between rounded-2xl border border-border bg-surface px-4 py-3 text-left text-sm font-semibold text-foreground transition-colors hover:bg-subtle cursor-pointer"
+              >
+                <span className="flex items-center gap-2">
+                  <MessageSquare
+                    className="h-4 w-4 text-orange"
+                    aria-hidden="true"
+                  />
+                  Room Chat
+                  {unreadChatCount > 0 ? (
+                    <Badge variant="mint">{unreadChatCount} new</Badge>
+                  ) : null}
+                </span>
+                {mobileChatOpen ? (
+                  <ChevronUp className="h-4 w-4 text-muted" />
+                ) : (
+                  <ChevronDown className="h-4 w-4 text-muted" />
+                )}
+              </button>
+            </div>
+
+            <div className={mobileChatOpen ? "block" : "hidden lg:block"}>
+              <Chat
+                roomId={room.id}
+                isExpanded={isDesktop || mobileChatOpen}
+                onUnreadCountChange={setUnreadChatCount}
+              />
             </div>
           </div>
-        )}
+        ) : myParticipant ? (
+          /* Allow participants in waiting rooms to still chat */
+          <Chat
+            roomId={room.id}
+            isExpanded={true}
+            onUnreadCountChange={setUnreadChatCount}
+          />
+        ) : null}
       </div>
     </div>
   );
