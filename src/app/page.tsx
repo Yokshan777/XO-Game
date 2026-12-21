@@ -1,12 +1,13 @@
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import Link from "next/link";
 
 export default function HomePage() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 px-4 py-12 sm:px-6 sm:py-16">
       <section className="mx-auto flex max-w-2xl flex-col items-center gap-6 text-center">
-        <Badge variant="mint">Phase 1 · Foundation Ready</Badge>
+        <Badge variant="mint">Phase 2 · Authentication Ready</Badge>
         <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
           Think three moves ahead in{" "}
           <span className="text-purple">If</span>{" "}
@@ -17,16 +18,30 @@ export default function HomePage() {
           persistent rooms, integrated chat, and competitive leaderboards.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-          <Button variant="primary" size="lg" disabled>
-            Create Room
-          </Button>
-          <Button variant="outline" size="lg" disabled>
-            Join Room
-          </Button>
+          <Link href="/login">
+            <Button variant="primary" size="lg">
+              Create Room
+            </Button>
+          </Link>
+          <Link href="/login">
+            <Button variant="outline" size="lg">
+              Join Room
+            </Button>
+          </Link>
         </div>
-        <p className="text-xs text-muted">
-          Full landing actions, authentication, and room flows arrive in Phases 2–3.
-        </p>
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-4">
+          <Link href="/login" className="text-sm text-muted hover:text-purple transition-colors">
+            Sign in
+          </Link>
+          <span className="text-xs text-muted">·</span>
+          <Link href="/register" className="text-sm text-muted hover:text-purple transition-colors">
+            Create account
+          </Link>
+          <span className="text-xs text-muted">·</span>
+          <Link href="/leaderboard" className="text-sm text-muted hover:text-purple transition-colors">
+            Leaderboard
+          </Link>
+        </div>
       </section>
 
       <section
