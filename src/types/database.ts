@@ -1,8 +1,9 @@
-import type { BoardState, GameStatus, MatchResultType, PlayerSymbol } from "./game";
+import type { BoardState } from "./game";
 
+export type PlayerSymbol = "X" | "O";
 export type RoomStatus = "waiting" | "active" | "completed" | "archived";
-
-/** Identifier for supported mini-games (extensible for future games). */
+export type GameStatus = "waiting" | "active" | "completed" | "abandoned";
+export type MatchResultType = "x_win" | "o_win" | "draw";
 export type GameType = "xo_three_mark";
 
 export interface Profile {
@@ -22,6 +23,8 @@ export interface Room {
   created_by: string;
   created_at: string;
   updated_at: string;
+  room_participants?: RoomParticipant[];
+  games?: Game[];
 }
 
 export interface RoomParticipant {
@@ -92,3 +95,64 @@ export interface LeaderboardEntry {
   win_percentage: number;
   rank: number;
 }
+
+export type Json = string | number | boolean | null | { [key: string]: Json } | Json[];
+
+export type Database = {
+  public: {
+    Tables: {
+      profiles: {
+        Row: Profile;
+        Insert: Profile;
+        Update: Partial<Profile>;
+      };
+      rooms: {
+        Row: Room;
+        Insert: Omit<Room, "id" | "created_at" | "updated_at"> & { id?: string; created_at?: string; updated_at?: string };
+        Update: Partial<Room>;
+      };
+      room_participants: {
+        Row: RoomParticipant;
+        Insert: Omit<RoomParticipant, "id" | "joined_at"> & { id?: string; joined_at?: string };
+        Update: Partial<RoomParticipant>;
+      };
+      games: {
+        Row: Game;
+        Insert: Omit<Game, "id" | "created_at"> & { id?: string; created_at?: string };
+        Update: Partial<Game>;
+      };
+      moves: {
+        Row: Move;
+        Insert: Omit<Move, "id" | "created_at"> & { id?: string; created_at?: string };
+        Update: Partial<Move>;
+      };
+      messages: {
+        Row: ChatMessage;
+        Insert: Omit<ChatMessage, "id" | "created_at"> & { id?: string; created_at?: string };
+        Update: Partial<ChatMessage>;
+      };
+      player_statistics: {
+        Row: PlayerStatistics;
+        Insert: PlayerStatistics;
+        Update: Partial<PlayerStatistics>;
+      };
+      match_results: {
+        Row: MatchResult;
+        Insert: Omit<MatchResult, "id" | "completed_at"> & { id?: string; completed_at?: string };
+        Update: Partial<MatchResult>;
+      };
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      [_ in never]: never;
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+};
