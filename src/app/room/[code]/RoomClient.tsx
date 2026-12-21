@@ -192,15 +192,12 @@ export function RoomClient({ initialRoom, roomCode }: RoomClientProps) {
                 <Board
                   roomId={room.id}
                   gameId={game.id}
-                  boardState={game.board_state as unknown[]}
+                  boardState={game.board_state}
                   currentTurn={game.current_turn as "X" | "O"}
-                  mySymbol={mySymbol as "X" | "O"}
-                  gameStatus={game.game_status as string}
-                  winner={game.winner as "X" | "O" | null}
-                  participants={participants.map((p) => ({
-                    user_id: p.user_id,
-                    player_symbol: p.player_symbol,
-                  }))}
+                  mySymbol={mySymbol as "X" | "O" | undefined}
+                  gameStatus={game.game_status}
+                  winner={game.winner}
+                  moveCount={game.move_count}
                 />
               </Card>
             </div>

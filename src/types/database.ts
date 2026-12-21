@@ -146,7 +146,30 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      create_room: {
+        Args: { p_game_type?: string };
+        Returns: Json;
+      };
+      join_room_by_code: {
+        Args: { p_room_code: string };
+        Returns: Json;
+      };
+      make_move: {
+        Args: {
+          p_game_id: string;
+          p_removed_cell: number | null;
+          p_placed_cell: number;
+        };
+        Returns: Json;
+      };
+      start_rematch: {
+        Args: { p_room_id: string };
+        Returns: Json;
+      };
+      is_room_participant: {
+        Args: { p_room_id: string; p_user_id?: string };
+        Returns: boolean;
+      };
     };
     Enums: {
       [_ in never]: never;

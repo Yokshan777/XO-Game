@@ -36,81 +36,14 @@ export default function JoinRoomPage() {
 
     try {
       const code = roomCode.trim().toUpperCase();
+      const { data, error: rpcError } = await supabase.rpc("join_room_by_code", {
+        p_room_code: code,
+      });
 
-      // Look up the room
-      const { data: room, error: roomError } = await supabase
-        .from("rooms")
-        .select("id, room_code, status, created_by")
-        .eq("room_code", code)
-        .single();
+      if (rpcError) throw new Error(rpcError.message);
 
-      if (roomError || !room) {
-        throw new Error("Room not found");
-      }
-
-      if (room.status !== "waiting") {
-        throw new Error("Room is not accepting new players");
-      }
-
-      // Check if user is already a participant
-      const { data: existing } = await supabase
-        .from("room_participants")
-        .select("*")
-        .eq("room_id", room.id)
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-      if (existing) {
-        router.push(`/room/${room.room_code}`);
-        return;
-      }
-
-      // Check if room already has 2 participants
-      const { count } = await supabase
-        .from("room_participants")
-        .select("*", { head: true, count: "exact" })
-        .eq("room_id, room_id", room.id);
-
-      if (count && count >= 2) {
-        throw new Error("Room is full");
-      }
-
-      // Determine symbol: if creator exists, new player is O; otherwise X
-      const playerSymbol = room.created_by === user.id ? "X" : "O";
-
-      const { error: participantError } = await supabase
-        .from("room_participants")
-        .insert({
-          room_id: room.id,
-          user_id: user.id,
-          player_symbol: playerSymbol,
-        });
-
-      if (participantError) {
-        throw participantError;
-      }
-
-      // If this is the second player, initialize the game and set status to active
-      if (playerSymbol === "O") {
-        const { error: gameError } = await supabase.from("games").insert({
-          room_id: room.id,
-          board_state: [],
-          current_turn: "X",
-          game_status: "active",
-          move_count: 0,
-        });
-
-        if (gameError) {
-          throw gameError;
-        }
-
-        await supabase
-          .from("rooms")
-          .update({ status: "active", updated_at: new Date().toISOString() })
-          .eq("id", room.id);
-      }
-
-      router.push(`/room/${room.room_code}`);
+      const joinedCode = (data as { room_code?: string })?.room_code ?? code;
+      router.push(`/room/${joinedCode}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to join room");
     } finally {
@@ -135,10 +68,10 @@ export default function JoinRoomPage() {
               label="Room Code"
               placeholder="ABC123"
               value={roomCode}
-              onChange={(e) => setRoomCode(e.target.value)}
+              onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
               required
               maxLength={6}
-              error={error ? "Invalid room code" : undefined}
+              error={error ?? undefined}
             />
 
             <Button

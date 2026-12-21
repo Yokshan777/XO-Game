@@ -1,37 +1,40 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
-import { useAuth } from "@/components/auth/AuthProvider";
 import {
   DEFAULT_GAME_CONFIG,
-  evaluateBoard,
-  nextTurn,
-  validateMove,
   applyMove,
   countMarks,
-  emptyBoard,
+  evaluateBoard,
+  normalizeBoard,
+  validateMove,
   type BoardState,
-  type CellValue,
   type PlayerSymbol,
 } from "@/lib/game";
 import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-
-interface Participant {
-  user_id: string;
-  player_symbol: string;
-}
 
 interface BoardProps {
   roomId: string;
   gameId: string;
-  boardState: unknown[];
-  currentTurn: "X" | "O";
-  mySymbol: "X" | "O";
+  boardState: unknown;
+  currentTurn: PlayerSymbol;
+  mySymbol: PlayerSymbol | undefined;
   gameStatus: string;
-  winner: "X" | "O" | null;
-  participants: Participant[];
+  winner: PlayerSymbol | null;
+  moveCount: number;
+  playerXName?: string;
+  playerOName?: string;
+}
+
+let _supabase: ReturnType<typeof createBrowserSupabaseClient> | null = null;
+function getSupabase() {
+  if (!_supabase) {
+    _supabase = createBrowserSupabaseClient();
+  }
+  return _supabase;
 }
 
 export function Board({
@@ -42,73 +45,130 @@ export function Board({
   mySymbol,
   gameStatus,
   winner,
-  participants,
+  moveCount,
+  playerXName = "Player X",
+  playerOName = "Player O",
 }: BoardProps) {
-  const { user } = useAuth();
-  const supabase = createBrowserSupabaseClient();
-  const [board, setBoard] = useState<CellValue[]>(emptyBoard());
+  const normalizedPropBoard = useMemo(() => normalizeBoard(boardState), [boardState]);
+  const [board, setBoard] = useState<BoardState>(normalizedPropBoard);
   const [selectedCell, setSelectedCell] = useState<number | null>(null);
   const [moveError, setMoveError] = useState<string | null>(null);
-  const [moveCount, setMoveCount] = useState<number>(0);
-  const [isMyTurn, setIsMyTurn] = useState(currentTurn === mySymbol);
-  const [gameOver, setGameOver] = useState(!!winner);
-  const [winningLine, setWinningLine] = useState<number[] | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [rematchLoading, setRematchLoading] = useState(false);
 
-  // Sync board from props
+  // Sync authoritative server state
   useEffect(() => {
-    setBoard(boardState as CellValue[]);
-    setIsMyTurn(currentTurn === mySymbol);
-    setGameOver(!!winner);
+    setBoard(normalizedPropBoard);
     setSelectedCell(null);
     setMoveError(null);
-  }, [boardState, currentTurn, winner, mySymbol]);
+    setSubmitting(false);
+  }, [normalizedPropBoard, currentTurn, winner, gameStatus, moveCount]);
 
-  const handleCellClick = async (cellIndex: number) => {
+  const isMyTurn = Boolean(mySymbol && currentTurn === mySymbol);
+  const isGameActive = gameStatus === "active";
+  const gameOver = gameStatus === "completed" || winner !== null;
+
+  const evaluation = useMemo(
+    () => evaluateBoard(board, DEFAULT_GAME_CONFIG),
+    [board]
+  );
+  const winningLine = evaluation.winningLine;
+
+  const myMarksCount = mySymbol ? countMarks(board, mySymbol) : 0;
+  const inThreeMarkPhase = myMarksCount >= DEFAULT_GAME_CONFIG.maxMarksPerPlayer;
+
+  const submitMoveToServer = async (
+    removedCell: number | null,
+    placedCell: number
+  ) => {
+    if (!mySymbol) return;
+    const prevBoard = board;
+    const optimisticBoard = applyMove({
+      board,
+      playerSymbol: mySymbol,
+      removedCell,
+      placedCell,
+    });
+
+    setBoard(optimisticBoard);
+    setSubmitting(true);
     setMoveError(null);
 
-    const myMarks = countMarks(board as BoardState, mySymbol);
-    const hasThreeMarks = myMarks >= DEFAULT_GAME_CONFIG.maxMarksPerPlayer;
+    try {
+      const supabase = getSupabase();
+      const { error } = await supabase.rpc("make_move", {
+        p_game_id: gameId,
+        p_removed_cell: removedCell,
+        p_placed_cell: placedCell,
+      });
 
-    // Determine if this is a selection or placement
-    let removedCell: number | null = null;
-    let placedCell: number = cellIndex;
+      if (error) {
+        throw new Error(error.message);
+      }
+      setSelectedCell(null);
+    } catch (err) {
+      setBoard(prevBoard);
+      setMoveError(err instanceof Error ? err.message : "Invalid move");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
-    if (hasThreeMarks) {
-      // Player has 3 marks, must select one to move first
+  const handleCellClick = async (cellIndex: number) => {
+    if (!isGameActive || !isMyTurn || !mySymbol || submitting) return;
+    setMoveError(null);
+
+    const cellValue = board[cellIndex];
+
+    if (inThreeMarkPhase) {
       if (selectedCell === null) {
-        // First click: select one of my marks
-        if (board[cellIndex] === mySymbol) {
+        // Step 1: select one of your own 3 marks to move
+        if (cellValue === mySymbol) {
           setSelectedCell(cellIndex);
         } else {
           setMoveError("Select one of your own marks to move");
         }
         return;
-      } else {
-        // Second click: place the mark
-        if (selectedCell === cellIndex) {
-          // Deselect
-          setSelectedCell(null);
-          return;
-        }
-        removedCell = selectedCell;
-        placedCell = cellIndex;
-        setSelectedCell(null);
       }
-    } else {
-      // Fewer than 3 marks, direct placement
-      if (board[cellIndex] !== null) {
-        setMoveError("Cell is occupied");
+
+      // Clicking the already-selected mark deselects it
+      if (selectedCell === cellIndex) {
+        setSelectedCell(null);
         return;
       }
+
+      // Clicking another of your own marks switches selection
+      if (cellValue === mySymbol) {
+        setSelectedCell(cellIndex);
+        return;
+      }
+
+      // Step 2: place onto an empty cell
+      const validation = validateMove({
+        board,
+        currentTurn,
+        playerSymbol: mySymbol,
+        removedCell: selectedCell,
+        placedCell: cellIndex,
+        config: DEFAULT_GAME_CONFIG,
+      });
+
+      if (validation.error) {
+        setMoveError(validation.error);
+        return;
+      }
+
+      await submitMoveToServer(selectedCell, cellIndex);
+      return;
     }
 
-    // Validate the move
+    // Placement phase (< 3 marks)
     const validation = validateMove({
-      board: board as BoardState,
+      board,
       currentTurn,
       playerSymbol: mySymbol,
-      removedCell,
-      placedCell,
+      removedCell: null,
+      placedCell: cellIndex,
       config: DEFAULT_GAME_CONFIG,
     });
 
@@ -117,175 +177,168 @@ export function Board({
       return;
     }
 
-    // Apply optimistically
-    const newBoard = applyMove({ board: board as BoardState, playerSymbol: mySymbol, removedCell, placedCell });
-    setBoard(newBoard);
+    await submitMoveToServer(null, cellIndex);
+  };
 
-    // Determine move number
-    const nextMoveNumber = moveCount + 1;
-
-    // Send to server via Supabase
+  const handleRematch = async () => {
+    setRematchLoading(true);
+    setMoveError(null);
     try {
-      const { error: moveError } = await supabase
-        .from("moves")
-        .insert({
-          game_id: gameId,
-          player_id: user!.id,
-          move_number: nextMoveNumber,
-          removed_cell: removedCell,
-          placed_cell: placedCell,
-        });
-
-      if (moveError) throw moveError;
-
-      // Update the game state
-      const { error: gameError } = await supabase
-        .from("games")
-        .update({
-          board_state: newBoard,
-          current_turn: nextTurn(currentTurn),
-          move_count: nextMoveNumber,
-        })
-        .eq("id", gameId);
-
-      if (gameError) throw gameError;
-
-      setMoveCount(nextMoveNumber);
-
-      // Evaluate for win
-      const evaluation = evaluateBoard(newBoard as BoardState, DEFAULT_GAME_CONFIG);
-      if (evaluation.isComplete) {
-        setGameOver(true);
-        setWinningLine(evaluation.winningLine ? [...evaluation.winningLine] : null);
-
-        // Record match result
-        const resultType = evaluation.winner ? (evaluation.winner === "X" ? "x_win" : "o_win") : "draw";
-        const playerX = participants.find((p) => p.player_symbol === "X");
-        const playerO = participants.find((p) => p.player_symbol === "O");
-
-        await supabase.from("match_results").insert({
-          game_id: gameId,
-          winner_id: evaluation.winner ? user!.id : null,
-          player_x_id: playerX?.user_id ?? null,
-          player_o_id: playerO?.user_id ?? null,
-          result_type: resultType,
-        });
-
-        await supabase
-          .from("games")
-          .update({
-            game_status: "completed",
-            winner: evaluation.winner ?? null,
-            completed_at: new Date().toISOString(),
-          })
-          .eq("id", gameId);
-
-        await supabase
-          .from("rooms")
-          .update({ status: "completed" })
-          .eq("id", roomId);
-      }
+      const supabase = getSupabase();
+      const { error } = await supabase.rpc("start_rematch", {
+        p_room_id: roomId,
+      });
+      if (error) throw new Error(error.message);
     } catch (err) {
-      // Revert optimistic update on error
-      setBoard(board);
-      setMoveError(err instanceof Error ? err.message : "Move failed");
+      setMoveError(err instanceof Error ? err.message : "Failed to start rematch");
+    } finally {
+      setRematchLoading(false);
     }
   };
 
-  const cellContent = (cell: PlayerSymbol | null) => {
-    if (!cell) return null;
-    return cell === "X" ? (
-      <div className="text-purple text-2xl font-bold">X</div>
-    ) : (
-      <div className="text-orange text-2xl font-bold">O</div>
-    );
-  };
-
-  const isWinningCell = (index: number) => {
-    return winningLine?.includes(index) ?? false;
-  };
-
-  const isSelected = (index: number) => index === selectedCell;
-
-  const myMarksCount = countMarks(board as BoardState, mySymbol);
-  const mustSelectMark = myMarksCount >= DEFAULT_GAME_CONFIG.maxMarksPerPlayer && selectedCell === null;
+  const statusText = (() => {
+    if (gameOver) {
+      if (winner) {
+        return winner === mySymbol ? "You won!" : `Player ${winner} wins!`;
+      }
+      return "Match ended";
+    }
+    if (!isGameActive) return "Waiting for both players";
+    if (!mySymbol) return `Player ${currentTurn}'s turn`;
+    if (!isMyTurn) return `Waiting for Player ${currentTurn}...`;
+    if (inThreeMarkPhase) {
+      return selectedCell === null
+        ? "Your turn — Select one of your marks to move"
+        : "Your turn — Choose an empty cell";
+    }
+    return "Your turn — Place a mark";
+  })();
 
   return (
     <Card padding="md" className="flex flex-col items-center gap-4">
-      <div className="flex items-center justify-between w-full max-w-md gap-4">
-        <div className="flex flex-col items-center gap-1">
-          <span className="text-xs text-muted">Player X</span>
-          <Badge variant={currentTurn === "X" && !gameOver ? "purple" : "neutral"}>
-            {currentTurn === "X" ? "Your turn" : "Waiting"}
+      <div className="flex w-full max-w-md items-center justify-between gap-3">
+        <div className="flex flex-col items-start gap-1">
+          <span className="text-xs font-medium text-muted truncate max-w-[120px]">
+            {playerXName}
+          </span>
+          <Badge variant={currentTurn === "X" && isGameActive ? "purple" : "neutral"}>
+            X {mySymbol === "X" ? "(You)" : ""}
           </Badge>
         </div>
+
         <div className="text-xs font-mono text-muted">
           Move {moveCount}
         </div>
-        <div className="flex flex-col items-center gap-1">
-          <span className="text-xs text-muted">Player O</span>
-          <Badge variant={currentTurn === "O" && !gameOver ? "orange" : "neutral"}>
-            {currentTurn === "O" ? "Your turn" : "Waiting"}
+
+        <div className="flex flex-col items-end gap-1">
+          <span className="text-xs font-medium text-muted truncate max-w-[120px]">
+            {playerOName}
+          </span>
+          <Badge variant={currentTurn === "O" && isGameActive ? "orange" : "neutral"}>
+            O {mySymbol === "O" ? "(You)" : ""}
           </Badge>
         </div>
       </div>
 
-      {mustSelectMark && (
-        <div className="rounded-lg border border-purple/25 bg-purple-soft p-2 text-purple text-sm text-center">
-          Select one of your marks to move, then tap an empty cell
-        </div>
-      )}
+      <div
+        className={`w-full max-w-md rounded-xl border px-3 py-2 text-center text-sm font-medium transition-colors ${
+          gameOver
+            ? "border-mint/40 bg-mint-soft text-mint"
+            : isMyTurn && isGameActive
+              ? mySymbol === "X"
+                ? "border-purple/30 bg-purple-soft text-purple"
+                : "border-orange/30 bg-orange-soft text-orange"
+              : "border-border bg-subtle text-muted"
+        }`}
+      >
+        {statusText}
+      </div>
 
       {moveError && (
-        <div className="rounded-lg border border-danger bg-danger-soft p-2 text-danger text-sm text-center">
+        <div
+          role="alert"
+          className="w-full max-w-md rounded-xl border border-danger/30 bg-danger-soft px-3 py-2 text-center text-xs font-medium text-danger"
+        >
           {moveError}
         </div>
       )}
 
       <div
-        className="grid w-full max-w-md grid-cols-3 gap-1 p-2"
-        style={{ aspectRatio: 1 }}
+        className="grid w-full max-w-sm grid-cols-3 gap-2.5 p-1"
+        role="grid"
+        aria-label="Three-Mark Tic-Tac-Toe Board"
       >
         {board.map((cell, index) => {
-          const isWinCell = isWinningCell(index);
-          const isSel = isSelected(index);
-          const occupied = cell !== null;
-          const disabled = gameStatus !== "active" || !isMyTurn || occupied;
+          const isWinCell = winningLine?.includes(index) ?? false;
+          const isSel = index === selectedCell;
+          const isEmpty = cell === null;
+          const isOwnMark = Boolean(mySymbol && cell === mySymbol);
 
-          // In mark-selection mode, only my marks are selectable
-          const selectable = mustSelectMark ? board[index] === mySymbol : !occupied;
+          const canClick =
+            isGameActive &&
+            isMyTurn &&
+            !submitting &&
+            (inThreeMarkPhase
+              ? selectedCell === null
+                ? isOwnMark
+                : isOwnMark || isEmpty
+              : isEmpty);
 
           return (
             <button
               key={index}
-              onClick={() => !disabled && selectable && handleCellClick(index)}
-              disabled={disabled || !selectable}
+              type="button"
+              onClick={() => handleCellClick(index)}
+              disabled={!canClick}
               className={`
-                aspect-square rounded-xl border-2 transition-all duration-150
+                relative flex aspect-square items-center justify-center rounded-2xl border-2 text-4xl font-bold transition-all duration-150
                 ${isWinCell ? "border-mint bg-mint-soft" : "border-border bg-surface"}
-                ${isSel ? "ring-2 ring-mint" : ""}
-                ${mustSelectMark && board[index] === mySymbol ? "bg-purple-soft border-purple/50" : ""}
-                ${occupied ? "" : "hover:bg-subtle hover:border-border-strong"}
+                ${isSel ? "border-mint ring-2 ring-mint/60 bg-mint-soft/50 scale-[0.97]" : ""}
+                ${
+                  !isSel &&
+                  isGameActive &&
+                  isMyTurn &&
+                  inThreeMarkPhase &&
+                  selectedCell === null &&
+                  isOwnMark
+                    ? mySymbol === "X"
+                      ? "border-purple/50 bg-purple-soft/60 hover:border-purple cursor-pointer"
+                      : "border-orange/50 bg-orange-soft/60 hover:border-orange cursor-pointer"
+                    : ""
+                }
+                ${
+                  canClick && isEmpty
+                    ? "hover:bg-subtle hover:border-border-strong cursor-pointer"
+                    : ""
+                }
+                ${!canClick ? "cursor-default" : ""}
               `}
-              aria-label={cell ? `Player ${cell} at cell ${index + 1}` : `Empty cell ${index + 1}`}
+              aria-label={
+                cell
+                  ? `Cell ${index + 1}: ${cell}${isSel ? " (selected)" : ""}`
+                  : `Cell ${index + 1}: empty`
+              }
             >
-              {cellContent(cell)}
+              {cell === "X" ? (
+                <span className="text-purple select-none">X</span>
+              ) : cell === "O" ? (
+                <span className="text-orange select-none">O</span>
+              ) : null}
             </button>
           );
         })}
       </div>
 
-      {gameOver && winner && (
-        <div className="mt-2 text-sm font-bold text-foreground">
-          Player {winner} wins!
-        </div>
-      )}
-
-      {gameOver && !winner && (
-        <div className="mt-2 text-sm font-bold text-foreground">
-          Draw!
-        </div>
-      )}
+      {gameOver && mySymbol ? (
+        <Button
+          variant="accent"
+          size="md"
+          onClick={handleRematch}
+          disabled={rematchLoading}
+        >
+          {rematchLoading ? "Starting..." : "Play Again"}
+        </Button>
+      ) : null}
     </Card>
   );
 }

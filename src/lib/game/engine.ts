@@ -5,7 +5,7 @@ import type {
   GameEvaluation,
   MatchResultType,
   PlayerSymbol,
-} from "@/types/game";
+} from "../../types/game";
 
 export type { PlayerSymbol, BoardState, CellValue };
 
@@ -30,6 +30,19 @@ export function emptyBoard(): BoardState {
     null, null, null,
     null, null, null,
   ];
+}
+
+/**
+ * Normalize raw board_state (e.g. from Postgres JSONB) into a fixed 9-cell BoardState.
+ */
+export function normalizeBoard(raw: unknown): BoardState {
+  const board = emptyBoard();
+  if (!Array.isArray(raw)) return board;
+  for (let i = 0; i < 9; i++) {
+    const val = raw[i];
+    board[i] = val === "X" || val === "O" ? val : null;
+  }
+  return board;
 }
 
 export function nextTurn(current: PlayerSymbol): PlayerSymbol {

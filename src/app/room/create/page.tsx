@@ -27,82 +27,25 @@ export default function CreateRoomPage() {
     return null;
   }
 
-  const generateRoomCode = (): string => {
-    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    let result = "";
-    for (let i = 0; i < 6; i++) {
-      result += chars.charAt(Math.floor(Math.random() * chars.length));
-    }
-    return result;
-  };
-
   const handleCreate = async () => {
     const supabase = getSupabase();
     setLoading(true);
     setError(null);
 
     try {
-      // Try up to 5 times to generate a unique room code
-      let room: { id: string; room_code: string } | null = null;
-      let lastError: Error | null = null;
-
-      for (let attempt = 0; attempt < 5; attempt++) {
-        const code = generateRoomCode();
-
-        const { data, error: insertError } = await supabase
-          .from("rooms")
-          .insert({
-            room_code: code,
-            game_type: "xo_three_mark",
-            status: "waiting",
-            created_by: user.id,
-          })
-          .select("id, room_code")
-          .single();
-
-        if (insertError) {
-          lastError = insertError;
-          continue;
-        }
-
-        room = data;
-        break;
-      }
-
-      if (!room) {
-        throw lastError ?? new Error("Failed to create room");
-      }
-
-      // Add creator as Player X participant
-      const { error: participantError } = await supabase
-        .from("room_participants")
-        .insert({
-          room_id: room.id,
-          user_id: user.id,
-          player_symbol: "X",
-        });
-
-      if (participantError) {
-        // Clean up the room if participant insert fails
-        await supabase.from("rooms").delete().eq("id", room.id);
-        throw participantError;
-      }
-
-      // Initialize the game
-      const { error: gameError } = await supabase.from("games").insert({
-        room_id: room.id,
-        board_state: [],
-        current_turn: "X",
-        game_status: "waiting",
-        move_count: 0,
+      const { data, error: rpcError } = await supabase.rpc("create_room", {
+        p_game_type: "xo_three_mark",
       });
 
-      if (gameError) {
-        throw gameError;
+      if (rpcError) throw new Error(rpcError.message);
+
+      const createdCode = (data as { room?: { room_code?: string } })?.room?.room_code;
+      if (!createdCode) {
+        throw new Error("Room code was not returned");
       }
 
-      setRoomCode(room.room_code);
-      router.push(`/room/${room.room_code}`);
+      setRoomCode(createdCode);
+      router.push(`/room/${createdCode}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to create room");
     } finally {
@@ -144,10 +87,14 @@ export default function CreateRoomPage() {
                 Room created! Share this code with your opponent:
               </p>
               <div className="flex items-center gap-2">
-                <span className="flex-1 px-3 py-2 rounded-xl border border-border bg-surface text-mono text-sm">
+                <span className="flex-1 px-3 py-2 rounded-xl border border-border bg-surface font-mono text-sm">
                   {roomCode}
                 </span>
-                <Button variant="outline" size="sm" onClick={() => navigator.clipboard.writeText(roomCode)}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => navigator.clipboard.writeText(roomCode)}
+                >
                   Copy
                 </Button>
               </div>
