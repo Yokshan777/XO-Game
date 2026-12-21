@@ -33,6 +33,7 @@ export interface RoomParticipant {
   user_id: string;
   player_symbol: PlayerSymbol;
   joined_at: string;
+  profiles?: Pick<Profile, "id" | "username" | "avatar_url" | "is_guest"> | null;
 }
 
 export interface Game {

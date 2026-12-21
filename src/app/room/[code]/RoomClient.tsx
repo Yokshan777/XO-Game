@@ -1,8 +1,11 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useState } from "react";
+import Link from "next/link";
+import { Check, Copy, Link2, RefreshCw, Wifi, WifiOff } from "lucide-react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useRealtimeRoom } from "@/hooks/useRealtimeRoom";
 import { Board } from "@/components/game/Board";
 import { Chat } from "@/components/chat/Chat";
 import { Button } from "@/components/ui/Button";
@@ -12,8 +15,6 @@ import { BrandMark } from "@/components/ui/BrandMark";
 import type { Database } from "@/types/database";
 
 type Room = Database["public"]["Tables"]["rooms"]["Row"];
-type Participant = Database["public"]["Tables"]["room_participants"]["Row"];
-type Game = Database["public"]["Tables"]["games"]["Row"];
 
 let _supabase: ReturnType<typeof createBrowserSupabaseClient> | null = null;
 function getSupabase() {
@@ -29,190 +30,294 @@ interface RoomClientProps {
 }
 
 export function RoomClient({ initialRoom, roomCode }: RoomClientProps) {
-  const { user } = useAuth();
-  const supabase = getSupabase();
-  const [room, setRoom] = useState<Room>(initialRoom);
-  const [participants, setParticipants] = useState<Participant[]>(
-    initialRoom.room_participants ?? []
-  );
-  const [game, setGame] = useState<Game | null>(
-    (initialRoom.games as Game[])?.[0] ?? null
-  );
-  const [error, setError] = useState<string | null>(null);
-  const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
+  const { user, loading: authLoading } = useAuth();
+  const {
+    room,
+    participants,
+    game,
+    connectionStatus,
+    onlineUserIds,
+    refreshRoomState,
+  } = useRealtimeRoom({
+    initialRoom,
+    roomCode,
+    userId: user?.id,
+    username: user?.username,
+  });
 
+  const [joining, setJoining] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const playerX = participants.find((p) => p.player_symbol === "X");
+  const playerO = participants.find((p) => p.player_symbol === "O");
   const myParticipant = participants.find((p) => p.user_id === user?.id);
   const mySymbol = myParticipant?.player_symbol;
-  const isCreator = room.created_by === user?.id;
   const isFull = participants.length >= 2;
 
-  // Join realtime channel
-  useEffect(() => {
-    const channel = supabase.channel(`room:${roomCode}`);
+  const playerXName =
+    playerX?.profiles?.username ?? (playerX ? "Player X" : "Waiting for player...");
+  const playerOName =
+    playerO?.profiles?.username ?? (playerO ? "Player O" : "Waiting for player...");
 
-    channel
-      .on(
-        "postgres_changes",
-        {
-          event: "UPDATE",
-          schema: "public",
-          table: "rooms",
-          filter: `room_code=eq.${roomCode}`,
-        },
-        (payload) => {
-          setRoom(payload.new as Room);
-        }
-      )
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "room_participants",
-          filter: `room_id=eq.${initialRoom.id}`,
-        },
-        (payload) => {
-          setParticipants((prev) => [...prev, payload.new as Participant]);
-        }
-      )
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "games",
-          filter: `room_id=eq.${initialRoom.id}`,
-        },
-        (payload) => {
-          setGame(payload.new as Game);
-        }
-      )
-      .on(
-        "postgres_changes",
-        {
-          event: "UPDATE",
-          schema: "public",
-          table: "games",
-          filter: `room_id=eq.${initialRoom.id}`,
-        },
-        (payload) => {
-          setGame(payload.new as Game);
-        }
-      )
-      .subscribe();
+  const playerXOnline = playerX ? onlineUserIds.has(playerX.user_id) : false;
+  const playerOOnline = playerO ? onlineUserIds.has(playerO.user_id) : false;
 
-    channelRef.current = channel;
+  const handleCopyCode = async () => {
+    await navigator.clipboard.writeText(roomCode);
+    setCopiedCode(true);
+    setTimeout(() => setCopiedCode(false), 1800);
+  };
 
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [supabase, roomCode, initialRoom.id]);
+  const handleCopyInviteLink = async () => {
+    const inviteUrl = `${window.location.origin}/room/${roomCode}`;
+    await navigator.clipboard.writeText(inviteUrl);
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 1800);
+  };
 
-  const handleStartGame = async () => {
-    if (!isCreator || !game) return;
-
+  const handleJoinAsOpponent = async () => {
+    setJoining(true);
     setError(null);
-
     try {
-      const { error } = await supabase
-        .from("games")
-        .update({ game_status: "active" })
-        .eq("id", game.id);
-
-      if (error) throw error;
+      const supabase = getSupabase();
+      const { error: rpcError } = await supabase.rpc("join_room_by_code", {
+        p_room_code: roomCode,
+      });
+      if (rpcError) throw new Error(rpcError.message);
+      await refreshRoomState();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to start game");
+      setError(err instanceof Error ? err.message : "Could not join room");
+    } finally {
+      setJoining(false);
     }
   };
+
+  const connectionBadge = (() => {
+    switch (connectionStatus) {
+      case "connected":
+        return (
+          <Badge variant="mint" className="gap-1.5">
+            <Wifi className="h-3 w-3" aria-hidden="true" />
+            Live
+          </Badge>
+        );
+      case "reconnecting":
+      case "connecting":
+        return (
+          <Badge variant="orange" className="gap-1.5">
+            <RefreshCw className="h-3 w-3 animate-spin" aria-hidden="true" />
+            {connectionStatus === "connecting" ? "Connecting" : "Reconnecting"}
+          </Badge>
+        );
+      case "offline":
+        return (
+          <Badge variant="danger" className="gap-1.5">
+            <WifiOff className="h-3 w-3" aria-hidden="true" />
+            Offline
+          </Badge>
+        );
+    }
+  })();
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div>
-            <BrandMark />
-            <h1 className="text-xl font-bold text-foreground">Room {roomCode}</h1>
-          </div>
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="flex items-center gap-3">
-            <Badge
-              variant={isFull ? "mint" : "orange"}
-            >
-              {isFull ? "Ready" : "Waiting for opponent..."}
+            <BrandMark showWordmark={false} />
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-xl font-bold text-foreground">
+                  Room{" "}
+                  <span className="font-mono tracking-wider">{roomCode}</span>
+                </h1>
+                <button
+                  type="button"
+                  onClick={handleCopyCode}
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-border bg-surface text-muted hover:text-foreground hover:bg-subtle transition-colors cursor-pointer"
+                  aria-label="Copy room code"
+                  title="Copy room code"
+                >
+                  {copiedCode ? (
+                    <Check className="h-3.5 w-3.5 text-mint" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" />
+                  )}
+                </button>
+              </div>
+              <p className="text-xs text-muted">
+                If u can · Three-Mark Tic-Tac-Toe
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {connectionBadge}
+            <Badge variant={isFull ? "mint" : "orange"}>
+              {isFull ? "Match Ready" : "Waiting for Player 2"}
             </Badge>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleCopyInviteLink}
+              className="gap-1.5"
+            >
+              {copiedLink ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-mint" />
+                  Copied Link
+                </>
+              ) : (
+                <>
+                  <Link2 className="h-3.5 w-3.5" />
+                  Invite Link
+                </>
+              )}
+            </Button>
           </div>
         </div>
 
         {error && (
-          <div className="rounded-lg border border-danger bg-danger-soft p-3 text-danger text-sm">
+          <div
+            role="alert"
+            className="rounded-xl border border-danger/30 bg-danger-soft p-3 text-sm text-danger"
+          >
             {error}
           </div>
         )}
 
-        {/* Player cards */}
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Card padding="md" className="flex flex-col items-center gap-2">
-            <h3 className="text-sm font-semibold text-muted">Player X</h3>
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-purple/25 bg-purple-soft text-xl font-bold text-purple">
-              X
+        {/* Player Identity & Presence Cards */}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Card padding="md" className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-purple/25 bg-purple-soft text-lg font-bold text-purple">
+                X
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <p className="truncate text-sm font-semibold text-foreground">
+                    {playerXName}
+                  </p>
+                  {playerX?.user_id === user?.id ? (
+                    <Badge variant="purple">You</Badge>
+                  ) : null}
+                  {playerX?.profiles?.is_guest ? (
+                    <Badge variant="neutral">Guest</Badge>
+                  ) : null}
+                </div>
+                <p className="text-xs text-muted">Player X</p>
+              </div>
             </div>
-            <p className="text-sm font-medium text-foreground">
-              {participants.find((p) => p.player_symbol === "X")?.user_id ? "Joined" : "Waiting..."}
-            </p>
-            {participants.find((p) => p.player_symbol === "X")?.user_id === user?.id && (
-              <span className="text-xs text-purple">You</span>
-            )}
+            {playerX ? (
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted shrink-0">
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    playerXOnline ? "bg-mint" : "bg-border-strong"
+                  }`}
+                />
+                {playerXOnline ? "Online" : "Away"}
+              </span>
+            ) : null}
           </Card>
 
-          <Card padding="md" className="flex flex-col items-center gap-2">
-            <h3 className="text-sm font-semibold text-muted">Player O</h3>
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-orange/25 bg-orange-soft text-xl font-bold text-orange">
-              O
+          <Card padding="md" className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-orange/25 bg-orange-soft text-lg font-bold text-orange">
+                O
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <p className="truncate text-sm font-semibold text-foreground">
+                    {playerOName}
+                  </p>
+                  {playerO?.user_id === user?.id ? (
+                    <Badge variant="orange">You</Badge>
+                  ) : null}
+                  {playerO?.profiles?.is_guest ? (
+                    <Badge variant="neutral">Guest</Badge>
+                  ) : null}
+                </div>
+                <p className="text-xs text-muted">Player O</p>
+              </div>
             </div>
-            <p className="text-sm font-medium text-foreground">
-              {participants.find((p) => p.player_symbol === "O")?.user_id ? "Joined" : "Waiting..."}
-            </p>
-            {participants.find((p) => p.player_symbol === "O")?.user_id === user?.id && (
-              <span className="text-xs text-orange">You</span>
-            )}
+            {playerO ? (
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted shrink-0">
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    playerOOnline ? "bg-mint" : "bg-border-strong"
+                  }`}
+                />
+                {playerOOnline ? "Online" : "Away"}
+              </span>
+            ) : null}
           </Card>
         </div>
 
+        {/* Waiting state or Join prompt */}
         {!isFull && (
-          <div className="flex justify-center">
-            <Button variant="outline" disabled onClick={handleStartGame}>
-              Waiting for second player
-            </Button>
-          </div>
+          <Card padding="lg" className="flex flex-col items-center gap-4 text-center">
+            {!authLoading && !user ? (
+              <>
+                <p className="text-sm font-medium text-foreground">
+                  Sign in or enter as a guest to join this room.
+                </p>
+                <Link href="/login">
+                  <Button variant="primary">Sign in / Play as Guest</Button>
+                </Link>
+              </>
+            ) : !myParticipant && room.status === "waiting" ? (
+              <>
+                <p className="text-sm font-medium text-foreground">
+                  A seat is open! Join as Player O to start the match.
+                </p>
+                <Button
+                  variant="secondary"
+                  onClick={handleJoinAsOpponent}
+                  disabled={joining}
+                >
+                  {joining ? "Joining..." : "Join as Player O"}
+                </Button>
+              </>
+            ) : (
+              <>
+                <p className="text-sm font-medium text-foreground">
+                  Waiting for your opponent to join…
+                </p>
+                <p className="text-xs text-muted max-w-md">
+                  Share room code{" "}
+                  <span className="font-mono font-semibold text-foreground">
+                    {roomCode}
+                  </span>{" "}
+                  or click <strong>Invite Link</strong> above. The match will
+                  start automatically as soon as Player O joins.
+                </p>
+              </>
+            )}
+          </Card>
         )}
 
+        {/* Active / Completed Game + Chat */}
         {isFull && game && (
           <div className="grid gap-6 lg:grid-cols-3">
             <div className="lg:col-span-2">
-              <Card padding="none">
-                <Board
-                  roomId={room.id}
-                  gameId={game.id}
-                  boardState={game.board_state}
-                  currentTurn={game.current_turn as "X" | "O"}
-                  mySymbol={mySymbol as "X" | "O" | undefined}
-                  gameStatus={game.game_status}
-                  winner={game.winner}
-                  moveCount={game.move_count}
-                />
-              </Card>
+              <Board
+                roomId={room.id}
+                gameId={game.id}
+                boardState={game.board_state}
+                currentTurn={game.current_turn as "X" | "O"}
+                mySymbol={mySymbol as "X" | "O" | undefined}
+                gameStatus={game.game_status}
+                winner={game.winner}
+                moveCount={game.move_count}
+                playerXName={playerXName}
+                playerOName={playerOName}
+              />
             </div>
-            <div className="flex flex-col gap-6">
-              <Card padding="md" className="flex-1">
-                <h3 className="text-sm font-semibold text-muted">Chat</h3>
-                <Chat roomId={room.id} />
-              </Card>
+            <div className="flex flex-col">
+              <Chat roomId={room.id} />
             </div>
-          </div>
-        )}
-
-        {!isFull && (
-          <div className="flex justify-center py-8">
-            <p className="text-muted">Waiting for opponent to join...</p>
           </div>
         )}
       </div>

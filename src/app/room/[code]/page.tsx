@@ -12,7 +12,9 @@ export default async function RoomPage({
 
   const { data: room, error } = await supabase
     .from("rooms")
-    .select("*, room_participants(*), games(*)")
+    .select(
+      "*, room_participants(*, profiles(id, username, avatar_url, is_guest)), games(*)"
+    )
     .eq("room_code", code.toUpperCase())
     .single();
 
