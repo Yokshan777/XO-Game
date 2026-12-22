@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { Check } from "lucide-react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import {
   DEFAULT_GAME_CONFIG,
@@ -12,7 +13,6 @@ import {
   type BoardState,
   type PlayerSymbol,
 } from "@/lib/game";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 
@@ -49,14 +49,16 @@ export function Board({
   playerXName = "Player X",
   playerOName = "Player O",
 }: BoardProps) {
-  const normalizedPropBoard = useMemo(() => normalizeBoard(boardState), [boardState]);
+  const normalizedPropBoard = useMemo(
+    () => normalizeBoard(boardState),
+    [boardState]
+  );
   const [board, setBoard] = useState<BoardState>(normalizedPropBoard);
   const [selectedCell, setSelectedCell] = useState<number | null>(null);
   const [moveError, setMoveError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [rematchLoading, setRematchLoading] = useState(false);
 
-  // Sync authoritative server state
   useEffect(() => {
     setBoard(normalizedPropBoard);
     setSelectedCell(null);
@@ -74,8 +76,11 @@ export function Board({
   );
   const winningLine = evaluation.winningLine;
 
+  const xMarksCount = countMarks(board, "X");
+  const oMarksCount = countMarks(board, "O");
   const myMarksCount = mySymbol ? countMarks(board, mySymbol) : 0;
-  const inThreeMarkPhase = myMarksCount >= DEFAULT_GAME_CONFIG.maxMarksPerPlayer;
+  const inThreeMarkPhase =
+    myMarksCount >= DEFAULT_GAME_CONFIG.maxMarksPerPlayer;
 
   const submitMoveToServer = async (
     removedCell: number | null,
@@ -122,7 +127,6 @@ export function Board({
 
     if (inThreeMarkPhase) {
       if (selectedCell === null) {
-        // Step 1: select one of your own 3 marks to move
         if (cellValue === mySymbol) {
           setSelectedCell(cellIndex);
         } else {
@@ -131,19 +135,16 @@ export function Board({
         return;
       }
 
-      // Clicking the already-selected mark deselects it
       if (selectedCell === cellIndex) {
         setSelectedCell(null);
         return;
       }
 
-      // Clicking another of your own marks switches selection
       if (cellValue === mySymbol) {
         setSelectedCell(cellIndex);
         return;
       }
 
-      // Step 2: place onto an empty cell
       const validation = validateMove({
         board,
         currentTurn,
@@ -162,7 +163,6 @@ export function Board({
       return;
     }
 
-    // Placement phase (< 3 marks)
     const validation = validateMove({
       board,
       currentTurn,
@@ -190,155 +190,213 @@ export function Board({
       });
       if (error) throw new Error(error.message);
     } catch (err) {
-      setMoveError(err instanceof Error ? err.message : "Failed to start rematch");
+      setMoveError(
+        err instanceof Error ? err.message : "Failed to start rematch"
+      );
     } finally {
       setRematchLoading(false);
     }
   };
 
-  const statusText = (() => {
+  const headlineText = (() => {
     if (gameOver) {
       if (winner) {
-        return winner === mySymbol ? "You won!" : `Player ${winner} wins!`;
+        return winner === mySymbol
+          ? "Great Job! You Won"
+          : `${winner === "X" ? playerXName : playerOName} Wins`;
       }
-      return "Match ended";
+      return "Match Complete";
     }
     if (!isGameActive) return "Waiting for both players";
-    if (!mySymbol) return `Player ${currentTurn}'s turn`;
-    if (!isMyTurn) return `Waiting for Player ${currentTurn}...`;
+    if (!mySymbol) return `${currentTurn === "X" ? playerXName : playerOName}'s Turn`;
+    if (!isMyTurn) return `Waiting for ${currentTurn === "X" ? playerXName : playerOName}…`;
     if (inThreeMarkPhase) {
       return selectedCell === null
-        ? "Your turn — Select one of your marks to move"
-        : "Your turn — Choose an empty cell";
+        ? "Select one of your marks to move"
+        : "Choose an empty tile to place";
     }
-    return "Your turn — Place a mark";
+    return "Place your mark on the board";
+  })();
+
+  const turnPill = (() => {
+    if (gameOver) {
+      return (
+        <span className="rounded-full bg-mint px-3.5 py-1 text-xs font-bold text-[#17161c]">
+          Finished
+        </span>
+      );
+    }
+    if (!isGameActive) {
+      return (
+        <span className="rounded-full bg-white/15 px-3.5 py-1 text-xs font-semibold text-white">
+          Waiting
+        </span>
+      );
+    }
+    return (
+      <span
+        className={`rounded-full px-3.5 py-1 text-xs font-bold text-white ${
+          currentTurn === "X" ? "bg-purple" : "bg-orange"
+        }`}
+      >
+        {isMyTurn ? "Your Turn" : `Player ${currentTurn}`}
+      </span>
+    );
   })();
 
   return (
-    <Card padding="md" className="flex flex-col items-center gap-4">
-      <div className="flex w-full max-w-md items-center justify-between gap-3">
-        <div className="flex flex-col items-start gap-1">
-          <span className="text-xs font-medium text-muted truncate max-w-[120px]">
-            {playerXName}
+    <Card padding="none" className="overflow-hidden">
+      {/* Editorial Dark Split-Header */}
+      <div className="bg-[#25232B] px-5 pt-5 pb-9 text-white dark:bg-[#1C1A24] sm:px-6">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-mono text-xs uppercase tracking-wider text-white/70">
+            Move {String(moveCount).padStart(2, "0")}
           </span>
-          <Badge variant={currentTurn === "X" && isGameActive ? "purple" : "neutral"}>
-            X {mySymbol === "X" ? "(You)" : ""}
-          </Badge>
+          {turnPill}
         </div>
-
-        <div className="text-xs font-mono text-muted">
-          Move {moveCount}
-        </div>
-
-        <div className="flex flex-col items-end gap-1">
-          <span className="text-xs font-medium text-muted truncate max-w-[120px]">
-            {playerOName}
-          </span>
-          <Badge variant={currentTurn === "O" && isGameActive ? "orange" : "neutral"}>
-            O {mySymbol === "O" ? "(You)" : ""}
-          </Badge>
-        </div>
+        <h2 className="font-display mt-2.5 text-xl font-bold leading-snug sm:text-2xl">
+          {headlineText}
+        </h2>
       </div>
 
-      <div
-        className={`w-full max-w-md rounded-xl border px-3 py-2 text-center text-sm font-medium transition-colors ${
-          gameOver
-            ? "border-mint/40 bg-mint-soft text-mint"
-            : isMyTurn && isGameActive
-              ? mySymbol === "X"
-                ? "border-purple/30 bg-purple-soft text-purple"
-                : "border-orange/30 bg-orange-soft text-orange"
-              : "border-border bg-subtle text-muted"
-        }`}
-      >
-        {statusText}
-      </div>
+      {/* Rounded Sheet Rising From Below */}
+      <div className="-mt-5 rounded-t-3xl bg-surface px-5 pt-6 pb-6 sm:px-6">
+        {moveError && (
+          <div
+            role="alert"
+            className="mb-4 rounded-2xl border border-danger/30 bg-danger-soft px-3.5 py-2 text-center text-xs font-medium text-danger"
+          >
+            {moveError}
+          </div>
+        )}
 
-      {moveError && (
         <div
-          role="alert"
-          className="w-full max-w-md rounded-xl border border-danger/30 bg-danger-soft px-3 py-2 text-center text-xs font-medium text-danger"
+          className="mx-auto grid w-full max-w-sm grid-cols-3 gap-3"
+          role="grid"
+          aria-label="Three-Mark Tic-Tac-Toe Board"
         >
-          {moveError}
+          {board.map((cell, index) => {
+            const isWinCell = winningLine?.includes(index) ?? false;
+            const isSel = index === selectedCell;
+            const isEmpty = cell === null;
+            const isOwnMark = Boolean(mySymbol && cell === mySymbol);
+
+            const canClick =
+              isGameActive &&
+              isMyTurn &&
+              !submitting &&
+              (inThreeMarkPhase
+                ? selectedCell === null
+                  ? isOwnMark
+                  : isOwnMark || isEmpty
+                : isEmpty);
+
+            return (
+              <button
+                key={index}
+                type="button"
+                onClick={() => handleCellClick(index)}
+                disabled={!canClick}
+                className={`
+                  relative flex aspect-square items-center justify-center rounded-2xl border-2 text-4xl font-bold transition-all duration-150
+                  shadow-[0_2px_10px_-4px_rgba(37,35,43,0.08)] dark:shadow-none
+                  ${
+                    isWinCell
+                      ? "border-mint bg-mint-soft/70"
+                      : isSel
+                        ? "border-mint bg-mint-soft/50 scale-[0.97]"
+                        : "border-border bg-background"
+                  }
+                  ${
+                    !isSel &&
+                    isGameActive &&
+                    isMyTurn &&
+                    inThreeMarkPhase &&
+                    selectedCell === null &&
+                    isOwnMark
+                      ? mySymbol === "X"
+                        ? "border-purple/50 bg-purple-soft/50 hover:border-purple cursor-pointer"
+                        : "border-orange/50 bg-orange-soft/50 hover:border-orange cursor-pointer"
+                      : ""
+                  }
+                  ${
+                    canClick && isEmpty
+                      ? "hover:bg-subtle hover:border-border-strong cursor-pointer"
+                      : ""
+                  }
+                  ${!canClick ? "cursor-default" : ""}
+                `}
+                aria-label={
+                  cell
+                    ? `Cell ${index + 1}: ${cell}${isSel ? " (selected)" : ""}`
+                    : `Cell ${index + 1}: empty`
+                }
+              >
+                {cell === "X" ? (
+                  <span className="text-purple select-none">X</span>
+                ) : cell === "O" ? (
+                  <span className="text-orange select-none">O</span>
+                ) : null}
+
+                {(isSel || isWinCell) && (
+                  <span className="absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-mint text-[#17161c]">
+                    <Check className="h-3 w-3" aria-hidden="true" />
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
-      )}
 
-      <div
-        className="grid w-full max-w-sm grid-cols-3 gap-2.5 p-1"
-        role="grid"
-        aria-label="Three-Mark Tic-Tac-Toe Board"
-      >
-        {board.map((cell, index) => {
-          const isWinCell = winningLine?.includes(index) ?? false;
-          const isSel = index === selectedCell;
-          const isEmpty = cell === null;
-          const isOwnMark = Boolean(mySymbol && cell === mySymbol);
+        {/* Segmented 3-Mark Indicators */}
+        <div className="mx-auto mt-6 flex w-full max-w-sm items-center justify-between gap-4 border-t border-border pt-4">
+          <div className="flex items-center gap-2.5">
+            <span className="text-xs font-semibold text-purple">
+              {playerXName}
+            </span>
+            <div className="flex items-center gap-1" aria-label={`Player X marks: ${xMarksCount} of 3`}>
+              {[0, 1, 2].map((i) => (
+                <span
+                  key={i}
+                  className={`h-4 w-2 rounded-full transition-colors ${
+                    i < xMarksCount ? "bg-purple" : "bg-border"
+                  }`}
+                />
+              ))}
+            </div>
+          </div>
 
-          const canClick =
-            isGameActive &&
-            isMyTurn &&
-            !submitting &&
-            (inThreeMarkPhase
-              ? selectedCell === null
-                ? isOwnMark
-                : isOwnMark || isEmpty
-              : isEmpty);
+          <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-1" aria-label={`Player O marks: ${oMarksCount} of 3`}>
+              {[0, 1, 2].map((i) => (
+                <span
+                  key={i}
+                  className={`h-4 w-2 rounded-full transition-colors ${
+                    i < oMarksCount ? "bg-orange" : "bg-border"
+                  }`}
+                />
+              ))}
+            </div>
+            <span className="text-xs font-semibold text-orange">
+              {playerOName}
+            </span>
+          </div>
+        </div>
 
-          return (
-            <button
-              key={index}
-              type="button"
-              onClick={() => handleCellClick(index)}
-              disabled={!canClick}
-              className={`
-                relative flex aspect-square items-center justify-center rounded-2xl border-2 text-4xl font-bold transition-all duration-150
-                ${isWinCell ? "border-mint bg-mint-soft" : "border-border bg-surface"}
-                ${isSel ? "border-mint ring-2 ring-mint/60 bg-mint-soft/50 scale-[0.97]" : ""}
-                ${
-                  !isSel &&
-                  isGameActive &&
-                  isMyTurn &&
-                  inThreeMarkPhase &&
-                  selectedCell === null &&
-                  isOwnMark
-                    ? mySymbol === "X"
-                      ? "border-purple/50 bg-purple-soft/60 hover:border-purple cursor-pointer"
-                      : "border-orange/50 bg-orange-soft/60 hover:border-orange cursor-pointer"
-                    : ""
-                }
-                ${
-                  canClick && isEmpty
-                    ? "hover:bg-subtle hover:border-border-strong cursor-pointer"
-                    : ""
-                }
-                ${!canClick ? "cursor-default" : ""}
-              `}
-              aria-label={
-                cell
-                  ? `Cell ${index + 1}: ${cell}${isSel ? " (selected)" : ""}`
-                  : `Cell ${index + 1}: empty`
-              }
+        {gameOver && mySymbol ? (
+          <div className="mx-auto mt-5 w-full max-w-sm">
+            <Button
+              variant="primary"
+              size="lg"
+              fullWidth
+              onClick={handleRematch}
+              disabled={rematchLoading}
             >
-              {cell === "X" ? (
-                <span className="text-purple select-none">X</span>
-              ) : cell === "O" ? (
-                <span className="text-orange select-none">O</span>
-              ) : null}
-            </button>
-          );
-        })}
+              {rematchLoading ? "Starting Rematch..." : "Play Again"}
+            </Button>
+          </div>
+        ) : null}
       </div>
-
-      {gameOver && mySymbol ? (
-        <Button
-          variant="accent"
-          size="md"
-          onClick={handleRematch}
-          disabled={rematchLoading}
-        >
-          {rematchLoading ? "Starting..." : "Play Again"}
-        </Button>
-      ) : null}
     </Card>
   );
 }

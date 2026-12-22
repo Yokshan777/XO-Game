@@ -69,7 +69,12 @@
   --color-danger-soft: var(--danger-soft);
 
   --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: var(--font-fraunces), Georgia, Cambria, "Times New Roman", serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+.font-display {
+  font-family: var(--font-serif);
 }
 
 * {

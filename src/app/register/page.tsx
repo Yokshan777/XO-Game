@@ -1,9 +1,10 @@
 "use client";
 
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { AuthForm } from "@/app/login/_form";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { Card } from "@/components/ui/Card";
 
 export default function RegisterPage() {
   const { user, loading } = useAuth();
@@ -17,17 +18,17 @@ export default function RegisterPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple"></div>
+      <div className="flex min-h-[70vh] items-center justify-center bg-background">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-purple border-t-transparent" />
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-12">
-      <div className="w-full max-w-md">
+    <div className="flex min-h-[calc(100vh-8rem)] flex-col items-center justify-center bg-background px-4 py-10">
+      <Card padding="lg" className="w-full max-w-md">
         <AuthForm mode="register" onGuestEntry={() => router.push("/login")} />
-      </div>
+      </Card>
     </div>
   );
 }
