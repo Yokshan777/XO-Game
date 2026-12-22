@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
+import { formatAuthError } from "@/lib/auth/authErrors";
 
 export type UserRole = "guest" | "registered";
 
@@ -14,11 +15,21 @@ export interface AppUser {
   role: UserRole;
 }
 
+interface AuthActionResult {
+  error: string | null;
+  retryAfterSeconds?: number | null;
+}
+
+interface SignUpResult extends AuthActionResult {
+  needsEmailConfirmation?: boolean;
+}
+
 interface AuthContextValue {
   user: AppUser | null;
   loading: boolean;
-  signIn: (email: string, password: string) => Promise<{ error: string | null }>;
-  signUp: (email: string, password: string, username: string) => Promise<{ error: string | null }>;
+  signIn: (email: string, password: string) => Promise<AuthActionResult>;
+  signUp: (email: string, password: string, username: string) => Promise<SignUpResult>;
+  resendConfirmation: (email: string) => Promise<AuthActionResult>;
   signOut: () => Promise<{ error: string | null }>;
   enterAsGuest: (username: string) => Promise<{ error: string | null }>;
   refreshProfile: () => Promise<void>;
@@ -28,7 +39,6 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 interface RawProfile {
   id: string;
-  email: string;
   username: string;
   avatar_url: string | null;
   is_guest: boolean;
@@ -36,15 +46,22 @@ interface RawProfile {
   updated_at: string;
 }
 
-function mapProfile(profile: RawProfile): AppUser {
+function mapProfile(profile: RawProfile, email: string | null): AppUser {
   return {
     id: profile.id,
-    email: profile.email ?? null,
+    email,
     username: profile.username ?? null,
     avatar_url: profile.avatar_url ?? null,
     is_guest: !!profile.is_guest,
     role: profile.is_guest ? "guest" : "registered",
   };
+}
+
+function getEmailRedirectTo(): string | undefined {
+  if (typeof window === "undefined") {
+    return undefined;
+  }
+  return `${window.location.origin}/auth/callback?next=/dashboard`;
 }
 
 /** Lazily initialize the browser Supabase client to avoid SSR errors. */
@@ -71,7 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const { data: profile, error } = await supabase
       .from("profiles")
-      .select("id, email, username, avatar_url, is_guest, created_at, updated_at")
+      .select("id, username, avatar_url, is_guest, created_at, updated_at")
       .eq("id", session.user.id)
       .single() as {
         data: RawProfile | null;
@@ -81,7 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error || !profile) {
       setUser(null);
     } else {
-      setUser(mapProfile(profile));
+      setUser(mapProfile(profile, session.user.email ?? null));
     }
     setLoading(false);
   }, []);
@@ -108,22 +125,82 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback(async (email: string, password: string) => {
     const supabase = getBrowserSupabase();
     const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) return { error: error.message };
+    if (error) {
+      const formatted = formatAuthError(error.message);
+      return {
+        error: formatted.message,
+        retryAfterSeconds: formatted.retryAfterSeconds,
+      };
+    }
     await refreshProfile();
     return { error: null };
   }, [refreshProfile]);
 
   const signUp = useCallback(async (email: string, password: string, username: string) => {
     const supabase = getBrowserSupabase();
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
-      options: { data: { username } },
+      options: {
+        data: { username },
+        emailRedirectTo: getEmailRedirectTo(),
+      },
     });
-    if (error) return { error: error.message };
+
+    if (error) {
+      const formatted = formatAuthError(error.message);
+      return {
+        error: formatted.message,
+        retryAfterSeconds: formatted.retryAfterSeconds,
+        needsEmailConfirmation: false,
+      };
+    }
+
+    // Supabase obfuscates duplicate signups by returning a user with no identities.
+    if (
+      data.user &&
+      Array.isArray(data.user.identities) &&
+      data.user.identities.length === 0
+    ) {
+      return {
+        error: "An account with this email already exists. Try logging in instead.",
+        retryAfterSeconds: null,
+        needsEmailConfirmation: false,
+      };
+    }
+
+    if (!data.session) {
+      return {
+        error: null,
+        retryAfterSeconds: null,
+        needsEmailConfirmation: true,
+      };
+    }
+
     await refreshProfile();
-    return { error: null };
+    return {
+      error: null,
+      retryAfterSeconds: null,
+      needsEmailConfirmation: false,
+    };
   }, [refreshProfile]);
+
+  const resendConfirmation = useCallback(async (email: string) => {
+    const supabase = getBrowserSupabase();
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email,
+      options: { emailRedirectTo: getEmailRedirectTo() },
+    });
+    if (error) {
+      const formatted = formatAuthError(error.message);
+      return {
+        error: formatted.message,
+        retryAfterSeconds: formatted.retryAfterSeconds,
+      };
+    }
+    return { error: null, retryAfterSeconds: null };
+  }, []);
 
   const signOut = useCallback(async () => {
     const supabase = getBrowserSupabase();
@@ -150,6 +227,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       signIn,
       signUp,
+      resendConfirmation,
       signOut,
       enterAsGuest,
       refreshProfile,
