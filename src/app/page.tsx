@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 
@@ -9,20 +8,14 @@ export default function HomePage() {
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 px-4 py-10 sm:px-6 sm:py-14">
       <div className="grid items-center gap-10 lg:grid-cols-12">
         {/* Editorial Hero Copy */}
-        <section className="flex flex-col items-start gap-5 lg:col-span-7">
-          <Badge variant="mint">Real-Time Three-Mark Tic-Tac-Toe</Badge>
+        <section className="flex flex-col items-start gap-6 lg:col-span-7">
           <h1 className="font-display text-4xl font-bold leading-[1.12] tracking-tight text-foreground sm:text-5xl">
             Think three moves ahead in{" "}
             <span className="text-purple">If</span>{" "}
             <span className="text-orange">u can</span>
           </h1>
-          <p className="max-w-xl text-base leading-relaxed text-muted sm:text-lg">
-            Each player holds at most three marks on the board. On your fourth
-            move, relocate one of your own marks—creating fast, strategic
-            multiplayer matches with persistent chat.
-          </p>
 
-          <div className="flex flex-wrap items-center gap-3 pt-1">
+          <div className="flex flex-wrap items-center gap-3">
             <Link href="/room/create">
               <Button variant="primary" size="lg">
                 Create Room

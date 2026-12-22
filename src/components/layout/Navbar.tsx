@@ -67,12 +67,12 @@ export function Navbar() {
               <>
                 <Link href="/login">
                   <Button variant="ghost" size="sm" className="px-3 text-xs sm:px-4 sm:text-sm">
-                    Sign in
+                    Log in
                   </Button>
                 </Link>
-                <Link href="/register" className="hidden sm:inline-flex">
-                  <Button variant="outline" size="sm" className="px-3 sm:px-4">
-                    Create account
+                <Link href="/register">
+                  <Button variant="primary" size="sm" className="px-3 text-xs sm:px-4 sm:text-sm">
+                    Sign up
                   </Button>
                 </Link>
               </>
