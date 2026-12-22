@@ -5,7 +5,6 @@ import {
   THEME_INIT_SCRIPT,
 } from "@/components/layout/ThemeProvider";
 import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import "@/styles/globals.css";
 
@@ -66,7 +65,6 @@ export default function RootLayout({
           <AuthProvider>
             <Navbar />
             <main className="flex-1">{children}</main>
-            <Footer />
           </AuthProvider>
         </ThemeProvider>
       </body>
