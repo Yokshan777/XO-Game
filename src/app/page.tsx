@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Check, Trophy } from "lucide-react";
+import { Check } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -32,30 +32,6 @@ export default function HomePage() {
               <Button variant="outline" size="lg">
                 Join Room
               </Button>
-            </Link>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 pt-1 text-sm text-muted">
-            <Link
-              href="/login"
-              className="font-medium hover:text-purple transition-colors"
-            >
-              Sign in
-            </Link>
-            <span>·</span>
-            <Link
-              href="/register"
-              className="font-medium hover:text-purple transition-colors"
-            >
-              Create account
-            </Link>
-            <span>·</span>
-            <Link
-              href="/leaderboard"
-              className="inline-flex items-center gap-1 font-medium hover:text-orange transition-colors"
-            >
-              <Trophy className="h-3.5 w-3.5 text-orange" aria-hidden="true" />
-              Leaderboard
             </Link>
           </div>
         </section>
