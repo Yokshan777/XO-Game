@@ -33,7 +33,7 @@ function applyThemeClass(theme: Theme) {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("light");
+  const [theme, setThemeState] = useState<Theme>("dark");
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -42,10 +42,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setThemeState(stored);
       applyThemeClass(stored);
     } else {
-      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      const initial: Theme = prefersDark ? "dark" : "light";
-      setThemeState(initial);
-      applyThemeClass(initial);
+      setThemeState("dark");
+      applyThemeClass("dark");
     }
     setMounted(true);
   }, []);
@@ -83,7 +81,7 @@ export const THEME_INIT_SCRIPT = `
   try {
     var key = "${STORAGE_KEY}";
     var stored = window.localStorage.getItem(key);
-    var isDark = stored === "dark" || (!stored && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    var isDark = stored !== "light";
     var root = document.documentElement;
     if (isDark) {
       root.classList.add("dark");

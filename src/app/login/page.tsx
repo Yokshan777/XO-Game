@@ -3,10 +3,10 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthProvider";
-import { AuthForm } from "./_form";
+import { AuthForm } from "@/app/login/_form";
+import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { Card } from "@/components/ui/Card";
 
 export default function LoginPage() {
   const { enterAsGuest, user, loading } = useAuth();
@@ -15,21 +15,12 @@ export default function LoginPage() {
   const [showGuestInput, setShowGuestInput] = useState(false);
   const [guestError, setGuestError] = useState<string | null>(null);
   const [guestLoading, setGuestLoading] = useState(false);
-  const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
     if (user) {
       router.push("/dashboard");
     }
   }, [user, router]);
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const message = params.get("authError");
-    if (message) {
-      setAuthError(message);
-    }
-  }, []);
 
   const handleGuestEntry = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,7 +54,6 @@ export default function LoginPage() {
         <div className="flex flex-col gap-5">
           <AuthForm
             mode="login"
-            initialError={authError}
             onGuestEntry={() => setShowGuestInput((prev) => !prev)}
           />
 

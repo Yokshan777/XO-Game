@@ -29,7 +29,9 @@ export default function CreateRoomPage() {
       <div className="flex min-h-[70vh] flex-col items-center justify-center px-4 py-12">
         <Card padding="lg" className="w-full max-w-md text-center">
           <BrandMark className="mx-auto mb-3 justify-center" />
-          <h2 className="text-xl font-bold text-foreground">Sign in to create a room</h2>
+          <h2 className="text-xl font-bold text-foreground">
+            Sign in to create a room
+          </h2>
           <p className="mt-2 text-sm text-muted">
             Sign in with your account or enter quickly as a guest.
           </p>
@@ -75,7 +77,9 @@ export default function CreateRoomPage() {
         <div className="flex flex-col gap-6">
           <div className="flex flex-col items-center gap-3">
             <BrandMark className="mb-2" />
-            <h2 className="text-2xl font-bold text-foreground">Create Room</h2>
+            <h2 className="text-2xl font-bold text-foreground">
+              <span className="text-gradient-warm">Create</span> Room
+            </h2>
             <p className="text-muted text-center">
               Start a new three-mark Tic-Tac-Toe game. You&apos;ll play as Player X.
             </p>

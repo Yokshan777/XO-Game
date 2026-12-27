@@ -59,7 +59,9 @@ export default async function LeaderboardPage() {
             <Trophy className="h-5 w-5 text-orange" aria-hidden="true" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-foreground">Leaderboard</h1>
+            <h1 className="text-2xl font-bold text-foreground">
+              <span className="text-gradient-warm">Leaderboard</span>
+            </h1>
             <p className="text-xs text-muted">
               Registered players ranked by total wins, then win percentage.
             </p>

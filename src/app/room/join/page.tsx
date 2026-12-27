@@ -30,7 +30,9 @@ export default function JoinRoomPage() {
       <div className="flex min-h-[70vh] flex-col items-center justify-center px-4 py-12">
         <Card padding="lg" className="w-full max-w-md text-center">
           <BrandMark className="mx-auto mb-3 justify-center" />
-          <h2 className="text-xl font-bold text-foreground">Sign in to join a room</h2>
+          <h2 className="text-xl font-bold text-foreground">
+            Sign in to join a room
+          </h2>
           <p className="mt-2 text-sm text-muted">
             Sign in with your account or enter quickly as a guest.
           </p>
@@ -73,7 +75,9 @@ export default function JoinRoomPage() {
         <div className="flex flex-col gap-6">
           <div className="flex flex-col items-center gap-3">
             <BrandMark className="mb-2" />
-            <h2 className="text-2xl font-bold text-foreground">Join Room</h2>
+            <h2 className="text-2xl font-bold text-foreground">
+              <span className="text-gradient-cool">Join</span> Room
+            </h2>
             <p className="text-muted text-center">
               Enter a room code to join an existing game.
             </p>

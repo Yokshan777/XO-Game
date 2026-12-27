@@ -52,7 +52,6 @@ export default function DashboardPage() {
     const loadDashboard = async () => {
       setFetching(true);
 
-      // 1. Fetch rooms user participates in
       const { data: participations } = await supabase
         .from("room_participants")
         .select(
@@ -106,7 +105,6 @@ export default function DashboardPage() {
         setRooms(mappedRooms);
       }
 
-      // 2. Fetch registered user stats and match history
       if (!user.is_guest) {
         const [{ data: statRow }, { data: matchRows }] = await Promise.all([
           supabase
@@ -242,9 +240,9 @@ export default function DashboardPage() {
         </Card>
 
         <Card padding="none" className="overflow-hidden sm:col-span-2 lg:col-span-1">
-          <div className="bg-[#25232B] px-5 pt-5 pb-6 text-white dark:bg-[#1C1A24]">
+          <div className="bg-gradient-panel px-5 pt-5 pb-6 text-white sm:px-6">
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-lg font-bold">
+              <h2 className="font-display text-lg font-bold text-white">
                 {user.is_guest ? "Guest Session" : "Your Record"}
               </h2>
               <Badge variant={user.is_guest ? "neutral" : "mint"}>
@@ -269,7 +267,7 @@ export default function DashboardPage() {
                       cy="40"
                       r="34"
                       fill="none"
-                      stroke="#66BFA5"
+                      stroke="#c38f5b"
                       strokeWidth="7"
                       strokeLinecap="round"
                       strokeDasharray={2 * Math.PI * 34}

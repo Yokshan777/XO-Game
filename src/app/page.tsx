@@ -11,8 +11,8 @@ export default function HomePage() {
         <section className="flex flex-col items-start gap-6 lg:col-span-7">
           <h1 className="font-display text-4xl font-bold leading-[1.12] tracking-tight text-foreground sm:text-5xl">
             Think three moves ahead in{" "}
-            <span className="text-purple">If</span>{" "}
-            <span className="text-orange">u can</span>
+            <span className="text-gradient-warm">If</span>{" "}
+            <span className="text-gradient-cool">u can</span>
           </h1>
 
           <div className="flex flex-wrap items-center gap-3">
@@ -32,19 +32,19 @@ export default function HomePage() {
         {/* Split-Header Match Preview Card */}
         <section className="lg:col-span-5" aria-label="Gameplay preview">
           <Card padding="none" className="overflow-hidden">
-            <div className="bg-[#25232B] px-6 pt-6 pb-8 text-white dark:bg-[#1C1A24]">
+            <div className="bg-gradient-panel px-6 pt-6 pb-8 text-white sm:px-6">
               <div className="flex items-center justify-between text-xs text-white/75">
                 <span className="font-medium">Three-Mark Rule</span>
-                <span className="rounded-full bg-orange px-3 py-0.5 text-xs font-semibold text-white">
+                <span className="rounded-full bg-mint px-3 py-0.5 text-xs font-bold text-[#1d2432]">
                   3 Marks Max
                 </span>
               </div>
-              <h2 className="font-display mt-3 text-2xl font-bold leading-snug">
+              <h2 className="font-display mt-3 text-2xl font-bold leading-snug text-white">
                 Select, move &amp; outsmart your rival
               </h2>
             </div>
 
-            <div className="-mt-4 rounded-t-3xl bg-surface p-6">
+            <div className="-mt-4 rounded-t-3xl bg-surface p-6 sm:p-8">
               <div className="grid grid-cols-3 gap-2.5">
                 {[
                   { val: "X", highlight: true },
@@ -71,7 +71,7 @@ export default function HomePage() {
                       <span className="text-orange">O</span>
                     ) : null}
                     {cell.highlight ? (
-                      <span className="absolute top-1.5 right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-mint text-[#17161c]">
+                      <span className="absolute top-1.5 right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-mint text-[#1d2432]">
                         <Check className="h-2.5 w-2.5" />
                       </span>
                     ) : null}
@@ -80,8 +80,8 @@ export default function HomePage() {
               </div>
 
               <div className="mt-5 flex items-center justify-between text-xs text-muted">
-                <span className="font-semibold text-purple">Player X · #7048D8</span>
-                <span className="font-semibold text-orange">Player O · #FF873D</span>
+                <span className="font-semibold text-purple">Player X</span>
+                <span className="font-semibold text-orange">Player O</span>
               </div>
             </div>
           </Card>

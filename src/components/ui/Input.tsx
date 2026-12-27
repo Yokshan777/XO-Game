@@ -21,7 +21,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         {label ? (
           <label
             htmlFor={inputId}
-            className="pl-2 text-xs font-semibold uppercase tracking-wide text-muted"
+            className="app-label text-muted"
           >
             {label}
           </label>
@@ -32,11 +32,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             id={inputId}
             type={isPassword && showPassword ? "text" : type}
             className={cn(
-              "h-11 w-full rounded-full border border-border-strong bg-surface px-4 text-sm text-foreground placeholder:text-muted/75",
-              "transition-colors duration-150",
+              "app-input h-11 w-full rounded-full border border-border-strong px-4 text-sm font-medium transition-colors duration-150",
               "focus:outline-none focus:border-purple focus:ring-2 focus:ring-purple/20",
               "disabled:opacity-50 disabled:cursor-not-allowed",
-              isPassword && "pr-11",
               error && "border-danger focus:border-danger focus:ring-danger/20",
               className
             )}

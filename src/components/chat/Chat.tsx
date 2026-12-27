@@ -178,7 +178,9 @@ export function Chat({
   return (
     <Card padding="md" className={`flex flex-col gap-3 ${className ?? ""}`}>
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-foreground">Room Chat</h3>
+        <h3 className="text-sm font-semibold text-foreground">
+          Room Chat
+        </h3>
         {unreadCount > 0 ? (
           <Badge variant="mint">{unreadCount} unread</Badge>
         ) : (
@@ -212,7 +214,7 @@ export function Chat({
                 <div
                   className={`max-w-[82%] rounded-2xl px-3.5 py-2 text-sm ${
                     isMine
-                      ? "bg-purple text-white rounded-br-sm"
+                      ? "bg-gradient-warm text-white rounded-br-sm"
                       : "bg-surface border border-border text-foreground rounded-bl-sm"
                   }`}
                 >

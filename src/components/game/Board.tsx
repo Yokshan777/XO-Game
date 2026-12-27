@@ -221,7 +221,7 @@ export function Board({
   const turnPill = (() => {
     if (gameOver) {
       return (
-        <span className="rounded-full bg-mint px-3.5 py-1 text-xs font-bold text-[#17161c]">
+        <span className="rounded-full bg-mint px-3.5 py-1 text-xs font-bold text-[#1d2432]">
           Finished
         </span>
       );
@@ -236,7 +236,7 @@ export function Board({
     return (
       <span
         className={`rounded-full px-3.5 py-1 text-xs font-bold text-white ${
-          currentTurn === "X" ? "bg-purple" : "bg-orange"
+          currentTurn === "X" ? "bg-gradient-warm" : "bg-gradient-cool"
         }`}
       >
         {isMyTurn ? "Your Turn" : `Player ${currentTurn}`}
@@ -247,14 +247,14 @@ export function Board({
   return (
     <Card padding="none" className="overflow-hidden">
       {/* Editorial Dark Split-Header */}
-      <div className="bg-[#25232B] px-5 pt-5 pb-9 text-white dark:bg-[#1C1A24] sm:px-6">
+      <div className="bg-gradient-panel px-5 pt-5 pb-9 text-white sm:px-6">
         <div className="flex items-center justify-between gap-2">
           <span className="font-mono text-xs uppercase tracking-wider text-white/70">
             Move {String(moveCount).padStart(2, "0")}
           </span>
           {turnPill}
         </div>
-        <h2 className="font-display mt-2.5 text-xl font-bold leading-snug sm:text-2xl">
+        <h2 className="font-display mt-2.5 text-xl font-bold leading-snug sm:text-2xl text-white">
           {headlineText}
         </h2>
       </div>
@@ -299,7 +299,7 @@ export function Board({
                 disabled={!canClick}
                 className={`
                   relative flex aspect-square items-center justify-center rounded-2xl border-2 text-4xl font-bold transition-all duration-150
-                  shadow-[0_2px_10px_-4px_rgba(37,35,43,0.08)] dark:shadow-none
+                  shadow-[0_2px_10px_-4px_rgba(60,45,30,0.12)] dark:shadow-none
                   ${
                     isWinCell
                       ? "border-mint bg-mint-soft/70"
@@ -339,7 +339,7 @@ export function Board({
                 ) : null}
 
                 {(isSel || isWinCell) && (
-                  <span className="absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-mint text-[#17161c]">
+                  <span className="absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-mint text-[#1d2432]">
                     <Check className="h-3 w-3" aria-hidden="true" />
                   </span>
                 )}

@@ -162,17 +162,14 @@ export function AuthForm({
         <div className="flex flex-col gap-4">
           <div
             role="status"
-            className="rounded-2xl border border-mint/50 bg-mint-soft/60 px-4 py-4 text-sm text-foreground"
+            className="rounded-2xl border border-mint/50 bg-mint-soft/60 px-4 py-4 text-sm text-[#1d2432]"
           >
             <p className="font-semibold">Check your inbox</p>
             <p className="mt-1 text-muted">{notice}</p>
           </div>
 
           {error ? (
-            <p
-              className="text-center text-xs font-medium text-danger"
-              role="alert"
-            >
+            <p className="text-center text-xs font-medium text-danger" role="alert">
               {error}
             </p>
           ) : null}
@@ -226,10 +223,7 @@ export function AuthForm({
           />
 
           {error ? (
-            <p
-              className="text-center text-xs font-medium text-danger"
-              role="alert"
-            >
+            <p className="text-center text-xs font-medium text-danger" role="alert">
               {error}
             </p>
           ) : null}
