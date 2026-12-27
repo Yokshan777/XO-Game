@@ -11,16 +11,16 @@ import {
 
 export type Theme = "light" | "dark";
 
-interface ThemeContextValue {
+export interface ThemeContextValue {
   theme: Theme;
   setTheme: (theme: Theme) => void;
   toggleTheme: () => void;
   mounted: boolean;
 }
 
-const STORAGE_KEY = "ifucan-theme";
+export const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
-const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
+const STORAGE_KEY = "ifucan-theme";
 
 function applyThemeClass(theme: Theme) {
   const root = document.documentElement;

@@ -7,6 +7,7 @@ import {
 import { Navbar } from "@/components/layout/Navbar";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import { Footer } from "@/components/layout/Footer";
+import { ThemeWipe } from "@/components/layout/ThemeWipe";
 import "@/styles/globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -59,8 +60,10 @@ export default function RootLayout({
         <ThemeProvider>
           <AuthProvider>
             <Navbar />
-            <main className="flex-1">{children}</main>
-            <Footer />
+            <ThemeWipe>
+              <main className="flex-1">{children}</main>
+              <Footer />
+            </ThemeWipe>
           </AuthProvider>
         </ThemeProvider>
       </body>
