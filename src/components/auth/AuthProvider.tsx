@@ -20,18 +20,12 @@ interface AuthActionResult {
   retryAfterSeconds?: number | null;
 }
 
-interface SignUpResult extends AuthActionResult {
-  needsEmailConfirmation?: boolean;
-}
-
 interface AuthContextValue {
   user: AppUser | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<AuthActionResult>;
-  signUp: (email: string, password: string, username: string) => Promise<SignUpResult>;
-  resendConfirmation: (email: string) => Promise<AuthActionResult>;
+  signUp: (email: string, password: string, username: string) => Promise<AuthActionResult>;
   signOut: () => Promise<{ error: string | null }>;
-  enterAsGuest: (username: string) => Promise<{ error: string | null }>;
   refreshProfile: () => Promise<void>;
 }
 
@@ -55,13 +49,6 @@ function mapProfile(profile: RawProfile, email: string | null): AppUser {
     is_guest: !!profile.is_guest,
     role: profile.is_guest ? "guest" : "registered",
   };
-}
-
-function getEmailRedirectTo(): string | undefined {
-  if (typeof window === "undefined") {
-    return undefined;
-  }
-  return `${window.location.origin}/auth/callback?next=/dashboard`;
 }
 
 /** Lazily initialize the browser Supabase client to avoid SSR errors. */
@@ -143,7 +130,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       password,
       options: {
         data: { username },
-        emailRedirectTo: getEmailRedirectTo(),
       },
     });
 
@@ -152,7 +138,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return {
         error: formatted.message,
         retryAfterSeconds: formatted.retryAfterSeconds,
-        needsEmailConfirmation: false,
       };
     }
 
@@ -165,15 +150,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return {
         error: "An account with this email already exists. Try logging in instead.",
         retryAfterSeconds: null,
-        needsEmailConfirmation: false,
       };
     }
 
     if (!data.session) {
+      // If email confirmation is still enabled in Supabase, attempt direct sign-in or inform the user.
       return {
-        error: null,
+        error: "Account created, please log in.",
         retryAfterSeconds: null,
-        needsEmailConfirmation: true,
       };
     }
 
@@ -181,26 +165,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return {
       error: null,
       retryAfterSeconds: null,
-      needsEmailConfirmation: false,
     };
   }, [refreshProfile]);
-
-  const resendConfirmation = useCallback(async (email: string) => {
-    const supabase = getBrowserSupabase();
-    const { error } = await supabase.auth.resend({
-      type: "signup",
-      email,
-      options: { emailRedirectTo: getEmailRedirectTo() },
-    });
-    if (error) {
-      const formatted = formatAuthError(error.message);
-      return {
-        error: formatted.message,
-        retryAfterSeconds: formatted.retryAfterSeconds,
-      };
-    }
-    return { error: null, retryAfterSeconds: null };
-  }, []);
 
   const signOut = useCallback(async () => {
     const supabase = getBrowserSupabase();
@@ -211,25 +177,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error: null };
   }, []);
 
-  const enterAsGuest = useCallback(async (username: string) => {
-    const supabase = getBrowserSupabase();
-    const { error } = await supabase.auth.signInAnonymously({
-      options: { data: { username, is_guest: true } },
-    });
-    if (error) return { error: error.message };
-    await refreshProfile();
-    return { error: null };
-  }, [refreshProfile]);
-
   return (
     <AuthContext.Provider value={{
       user,
       loading,
       signIn,
       signUp,
-      resendConfirmation,
       signOut,
-      enterAsGuest,
       refreshProfile,
     }}>
       {children}

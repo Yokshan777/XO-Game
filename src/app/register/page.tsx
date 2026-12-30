@@ -27,7 +27,7 @@ export default function RegisterPage() {
   return (
     <div className="flex min-h-[calc(100vh-8rem)] flex-col items-center justify-center bg-background px-4 py-10">
       <Card padding="lg" className="w-full max-w-md">
-        <AuthForm mode="register" onGuestEntry={() => router.push("/login")} />
+        <AuthForm mode="register" />
       </Card>
     </div>
   );
