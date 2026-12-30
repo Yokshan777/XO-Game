@@ -83,7 +83,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       };
 
     if (error || !profile) {
-      setUser(null);
+      const meta = session.user.user_metadata ?? {};
+      setUser({
+        id: session.user.id,
+        email: session.user.email ?? null,
+        username: (meta.username as string | undefined) ?? session.user.email?.split("@")[0] ?? "Player",
+        avatar_url: (meta.avatar_url as string | undefined) ?? null,
+        is_guest: Boolean(meta.is_guest),
+        role: meta.is_guest ? "guest" : "registered",
+      });
     } else {
       setUser(mapProfile(profile, session.user.email ?? null));
     }

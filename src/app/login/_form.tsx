@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { BrandMark } from "@/components/ui/BrandMark";
@@ -19,10 +20,12 @@ export function AuthForm({
   initialError = null,
 }: AuthFormProps) {
   const { signIn, signUp, loading } = useAuth();
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
   const [error, setError] = useState<string | null>(initialError);
+  const [success, setSuccess] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
   const [submitting, setSubmitting] = useState(false);
 
@@ -50,6 +53,7 @@ export function AuthForm({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setSuccess(null);
 
     if (!isLogin && !trimmedUsername) {
       setError("Username is required");
@@ -74,7 +78,11 @@ export function AuthForm({
           if (retryAfterSeconds) {
             setCooldown(retryAfterSeconds);
           }
+          setSubmitting(false);
+          return;
         }
+        setSuccess("Welcome back! Redirecting to dashboard...");
+        router.replace("/dashboard");
       } else {
         const { error: err, retryAfterSeconds } = await signUp(
           trimmedEmail,
@@ -87,9 +95,14 @@ export function AuthForm({
           if (retryAfterSeconds) {
             setCooldown(retryAfterSeconds);
           }
+          setSubmitting(false);
+          return;
         }
+        setSuccess("Account created! Redirecting to dashboard...");
+        router.replace("/dashboard");
       }
-    } finally {
+    } catch {
+      setError("Something went wrong. Please try again.");
       setSubmitting(false);
     }
   };
@@ -149,6 +162,15 @@ export function AuthForm({
           aria-label="Password"
         />
 
+        {success ? (
+          <div
+            role="status"
+            className="rounded-xl border border-mint/50 bg-mint-soft/20 px-4 py-3 text-center text-sm font-medium text-foreground"
+          >
+            {success}
+          </div>
+        ) : null}
+
         {error ? (
           <p className="text-center text-xs font-medium text-danger" role="alert">
             {error}
@@ -160,17 +182,19 @@ export function AuthForm({
           variant="primary"
           size="lg"
           fullWidth
-          disabled={loading || submitting || cooldown > 0}
+          disabled={loading || submitting || Boolean(success) || cooldown > 0}
         >
-          {submitting
-            ? isLogin
-              ? "Signing in..."
-              : "Creating..."
-            : cooldownLabel
-              ? cooldownLabel
-              : isLogin
-                ? "Log In"
-                : "Create Account"}
+          {success
+            ? "Redirecting..."
+            : submitting
+              ? isLogin
+                ? "Signing in..."
+                : "Creating..."
+              : cooldownLabel
+                ? cooldownLabel
+                : isLogin
+                  ? "Log In"
+                  : "Create Account"}
         </Button>
       </form>
 
