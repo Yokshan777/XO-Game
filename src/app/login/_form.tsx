@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { BrandMark } from "@/components/ui/BrandMark";
 import { useAuth } from "@/components/auth/AuthProvider";
 
 type Mode = "login" | "register";
@@ -112,54 +111,48 @@ export function AuthForm({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col items-center text-center gap-2">
-        <div className="mb-1 flex h-14 w-14 items-center justify-center rounded-full border border-border bg-subtle">
-          <BrandMark showWordmark={false} />
-        </div>
-        <span className="text-xs font-bold uppercase tracking-[0.2em] text-muted">
-          If u can
-        </span>
-        <h1 className="font-display text-3xl font-bold tracking-tight text-foreground">
-          {isLogin ? "Welcome Back!" : "Create Account"}
-        </h1>
-        <p className="text-sm text-muted">
+      <div>
+        <h2 className="text-2xl font-bold text-foreground">
+          {isLogin ? "Sign in" : "Create account"}
+        </h2>
+        <p className="text-muted">
           {isLogin
-            ? "Ready to challenge your opponent?"
-            : "Join If u can to save rooms, chat & stats."}
+            ? "Welcome back to If u can"
+            : "Join the If u can platform"}
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <Input
-          placeholder="Email Address"
+          label="Email"
+          placeholder="you@example.com"
           type="email"
           autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
-          aria-label="Email Address"
         />
 
         {!isLogin && (
           <Input
-            placeholder="Username"
+            label="Username"
+            placeholder="Choose a username"
             autoComplete="username"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             required
-            aria-label="Username"
           />
         )}
 
         <Input
-          placeholder="Password"
+          label="Password"
+          placeholder="••••••••"
           type="password"
           autoComplete={isLogin ? "current-password" : "new-password"}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
           minLength={6}
-          aria-label="Password"
         />
 
         {success ? (
@@ -180,7 +173,6 @@ export function AuthForm({
         <Button
           type="submit"
           variant="primary"
-          size="lg"
           fullWidth
           disabled={loading || submitting || Boolean(success) || cooldown > 0}
         >
@@ -193,8 +185,8 @@ export function AuthForm({
               : cooldownLabel
                 ? cooldownLabel
                 : isLogin
-                  ? "Log In"
-                  : "Create Account"}
+                  ? "Sign in"
+                  : "Create account"}
         </Button>
       </form>
 
@@ -204,14 +196,14 @@ export function AuthForm({
             href="/register"
             className="font-semibold text-foreground hover:text-purple transition-colors"
           >
-            Create Account
+            Create account
           </Link>
         ) : (
           <Link
             href="/login"
             className="font-semibold text-foreground hover:text-purple transition-colors"
           >
-            Already have an account? Log In
+            Already have an account? Sign in
           </Link>
         )}
       </div>

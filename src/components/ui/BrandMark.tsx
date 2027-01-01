@@ -22,7 +22,7 @@ export function BrandMark({
         >
           <path
             d="M4.5 4.5L11.5 11.5M11.5 4.5L4.5 11.5"
-            stroke="var(--color-purple)"
+            stroke="#7048D8"
             strokeWidth="2.8"
             strokeLinecap="round"
           />
@@ -30,7 +30,7 @@ export function BrandMark({
             cx="16"
             cy="16"
             r="4.2"
-            stroke="var(--color-orange)"
+            stroke="#FF873D"
             strokeWidth="2.8"
           />
         </svg>

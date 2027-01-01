@@ -34,11 +34,11 @@ export default function JoinRoomClient() {
             Sign in to join a room
           </h2>
           <p className="mt-2 text-sm text-muted">
-            Sign in with your account or enter quickly as a guest.
+            Sign in with your account to join a room.
           </p>
           <Link href="/login" className="mt-5 block">
             <Button variant="primary" fullWidth>
-              Sign in / Play as Guest
+              Sign in
             </Button>
           </Link>
         </Card>
@@ -76,7 +76,7 @@ export default function JoinRoomClient() {
           <div className="flex flex-col items-center gap-3">
             <BrandMark className="mb-2" />
             <h2 className="text-2xl font-bold text-foreground">
-              <span className="text-gradient-cool">Join</span> Room
+              Join Room
             </h2>
             <p className="text-muted text-center">
               Enter a room code to join an existing game.

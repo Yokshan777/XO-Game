@@ -242,90 +242,48 @@ export default function DashboardClient() {
           </Link>
         </Card>
 
-        <Card padding="none" className="overflow-hidden sm:col-span-2 lg:col-span-1">
-          <div className="bg-gradient-panel px-5 pt-5 pb-6 text-white sm:px-6">
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-lg font-bold text-white">
-                {user.is_guest ? "Guest Session" : "Your Record"}
-              </h2>
-              <Badge variant={user.is_guest ? "neutral" : "mint"}>
-                {user.is_guest ? "Guest" : `${winRate}% Win`}
-              </Badge>
-            </div>
-
+        <Card padding="md" className="flex flex-col justify-between gap-3 sm:col-span-2 lg:col-span-1">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-semibold text-foreground">
+              Player Stats
+            </h2>
             {!user.is_guest ? (
-              <div className="mt-4 flex items-center gap-5">
-                <div className="relative flex h-20 w-20 shrink-0 items-center justify-center">
-                  <svg className="h-20 w-20 -rotate-90" viewBox="0 0 80 80">
-                    <circle
-                      cx="40"
-                      cy="40"
-                      r="34"
-                      fill="none"
-                      stroke="rgba(255,255,255,0.14)"
-                      strokeWidth="7"
-                    />
-                    <circle
-                      cx="40"
-                      cy="40"
-                      r="34"
-                      fill="none"
-                      stroke="#c38f5b"
-                      strokeWidth="7"
-                      strokeLinecap="round"
-                      strokeDasharray={2 * Math.PI * 34}
-                      strokeDashoffset={
-                        2 * Math.PI * 34 * (1 - winRate / 100)
-                      }
-                    />
-                  </svg>
-                  <span className="absolute text-sm font-bold text-white">
-                    {winRate}%
-                  </span>
-                </div>
-
-                <div className="grid flex-1 grid-cols-2 gap-y-2 text-center">
-                  <div className="border-r border-white/15 pr-2">
-                    <p className="text-base font-bold text-mint">
-                      {stats?.wins ?? 0}
-                    </p>
-                    <p className="text-[11px] text-white/70">Wins</p>
-                  </div>
-                  <div className="pl-2">
-                    <p className="text-base font-bold text-white">
-                      {stats?.losses ?? 0}
-                    </p>
-                    <p className="text-[11px] text-white/70">Losses</p>
-                  </div>
-                  <div className="border-r border-white/15 pr-2">
-                    <p className="text-base font-bold text-white">
-                      {stats?.draws ?? 0}
-                    </p>
-                    <p className="text-[11px] text-white/70">Draws</p>
-                  </div>
-                  <div className="pl-2">
-                    <p className="text-base font-bold text-orange">
-                      {stats?.total_games ?? 0}
-                    </p>
-                    <p className="text-[11px] text-white/70">Total</p>
-                  </div>
-                </div>
-              </div>
+              <Badge variant="mint">{winRate}% Win</Badge>
             ) : (
-              <p className="mt-3 text-xs text-white/75">
-                Register an account to track permanent wins, losses, and
-                leaderboard rank.
-              </p>
+              <Badge variant="neutral">Guest</Badge>
             )}
           </div>
-          <div className="-mt-3 rounded-t-3xl bg-surface px-5 py-3 text-center">
-            <Link
-              href="/leaderboard"
-              className="text-xs font-semibold text-purple hover:underline"
-            >
-              View Global Leaderboard →
-            </Link>
-          </div>
+          {user.is_guest ? (
+            <p className="text-xs text-muted">
+              Create a registered account to track permanent wins, losses, and
+              leaderboard rank.
+            </p>
+          ) : (
+            <div className="grid grid-cols-4 gap-2 text-center">
+              <div className="rounded-xl bg-subtle p-2">
+                <p className="text-lg font-bold text-mint">{stats?.wins ?? 0}</p>
+                <p className="text-[11px] text-muted">Wins</p>
+              </div>
+              <div className="rounded-xl bg-subtle p-2">
+                <p className="text-lg font-bold text-foreground">
+                  {stats?.losses ?? 0}
+                </p>
+                <p className="text-[11px] text-muted">Losses</p>
+              </div>
+              <div className="rounded-xl bg-subtle p-2">
+                <p className="text-lg font-bold text-foreground">
+                  {stats?.draws ?? 0}
+                </p>
+                <p className="text-[11px] text-muted">Draws</p>
+              </div>
+              <div className="rounded-xl bg-subtle p-2">
+                <p className="text-lg font-bold text-foreground">
+                  {stats?.total_games ?? 0}
+                </p>
+                <p className="text-[11px] text-muted">Total</p>
+              </div>
+            </div>
+          )}
         </Card>
       </div>
 

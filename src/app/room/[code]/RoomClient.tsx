@@ -338,7 +338,10 @@ export function RoomClient({ initialRoom, roomCode }: RoomClientProps) {
           </Card>
         )}
 
-        {/* Active / Completed Game + Integrated Chat */}
+        {/* Active / Completed Game + Integrated Chat
+            Desktop: Board prominently displayed with Chat directly underneath.
+            Mobile: Independently collapsible Game (default open) & Chat (default collapsed),
+            both kept mounted to preserve board state, scroll position, drafts, and subscriptions. */}
         {isFull && game ? (
           <div className="flex flex-col gap-4">
             {/* Mobile Game Collapsible Header */}

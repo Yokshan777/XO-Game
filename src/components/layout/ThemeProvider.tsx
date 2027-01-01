@@ -11,16 +11,16 @@ import {
 
 export type Theme = "light" | "dark";
 
-export interface ThemeContextValue {
+interface ThemeContextValue {
   theme: Theme;
   setTheme: (theme: Theme) => void;
   toggleTheme: () => void;
   mounted: boolean;
 }
 
-export const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
-
 const STORAGE_KEY = "ifucan-theme";
+
+const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
 function applyThemeClass(theme: Theme) {
   const root = document.documentElement;
@@ -33,7 +33,7 @@ function applyThemeClass(theme: Theme) {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("dark");
+  const [theme, setThemeState] = useState<Theme>("light");
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -42,8 +42,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setThemeState(stored);
       applyThemeClass(stored);
     } else {
-      setThemeState("dark");
-      applyThemeClass("dark");
+      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const initial: Theme = prefersDark ? "dark" : "light";
+      setThemeState(initial);
+      applyThemeClass(initial);
     }
     setMounted(true);
   }, []);
@@ -81,7 +83,7 @@ export const THEME_INIT_SCRIPT = `
   try {
     var key = "${STORAGE_KEY}";
     var stored = window.localStorage.getItem(key);
-    var isDark = stored !== "light";
+    var isDark = stored === "dark" || (!stored && window.matchMedia("(prefers-color-scheme: dark)").matches);
     var root = document.documentElement;
     if (isDark) {
       root.classList.add("dark");

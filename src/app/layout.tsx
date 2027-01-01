@@ -5,9 +5,8 @@ import {
   THEME_INIT_SCRIPT,
 } from "@/components/layout/ThemeProvider";
 import { Navbar } from "@/components/layout/Navbar";
-import { AuthProvider } from "@/components/auth/AuthProvider";
 import { Footer } from "@/components/layout/Footer";
-import { ThemeWipe } from "@/components/layout/ThemeWipe";
+import { AuthProvider } from "@/components/auth/AuthProvider";
 import "@/styles/globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -35,8 +34,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f3eee7" },
-    { media: "(prefers-color-scheme: dark)", color: "#1e2432" },
+    { media: "(prefers-color-scheme: light)", color: "#F8F7F4" },
+    { media: "(prefers-color-scheme: dark)", color: "#17161C" },
   ],
 };
 
@@ -49,7 +48,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`dark ${plusJakarta.variable} ${jetbrainsMono.variable}`}
+      className={`${plusJakarta.variable} ${jetbrainsMono.variable}`}
     >
       <head>
         <script
@@ -60,10 +59,8 @@ export default function RootLayout({
         <ThemeProvider>
           <AuthProvider>
             <Navbar />
-            <ThemeWipe>
-              <main className="flex-1">{children}</main>
-              <Footer />
-            </ThemeWipe>
+            <main className="flex-1">{children}</main>
+            <Footer />
           </AuthProvider>
         </ThemeProvider>
       </body>

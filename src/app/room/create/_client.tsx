@@ -33,11 +33,11 @@ export default function CreateRoomClient() {
             Sign in to create a room
           </h2>
           <p className="mt-2 text-sm text-muted">
-            Sign in with your account or enter quickly as a guest.
+            Sign in with your account to create a room.
           </p>
           <Link href="/login" className="mt-5 block">
             <Button variant="primary" fullWidth>
-              Sign in / Play as Guest
+              Sign in
             </Button>
           </Link>
         </Card>
@@ -78,7 +78,7 @@ export default function CreateRoomClient() {
           <div className="flex flex-col items-center gap-3">
             <BrandMark className="mb-2" />
             <h2 className="text-2xl font-bold text-foreground">
-              <span className="text-gradient-warm">Create</span> Room
+              Create Room
             </h2>
             <p className="text-muted text-center">
               Start a new three-mark Tic-Tac-Toe game. You&apos;ll play as Player X.
