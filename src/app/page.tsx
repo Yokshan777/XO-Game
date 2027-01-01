@@ -1,21 +1,21 @@
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import Link from "next/link";
+
+const DIAL_TICKS = Array.from({ length: 36 }, (_, i) => i);
 
 export default function HomePage() {
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 px-4 py-12 sm:px-6 sm:py-16">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-14 px-4 py-12 sm:px-6 sm:py-16">
       <section className="mx-auto flex max-w-2xl flex-col items-center gap-6 text-center">
-        <Badge variant="mint">Real-Time Three-Mark Tic-Tac-Toe</Badge>
-        <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
-          Think three moves ahead in{" "}
-          <span className="text-purple">If</span>{" "}
-          <span className="text-orange">u can</span>
+        <span className="inline-flex items-center rounded-full border border-border-strong bg-surface px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">
+          Real-Time Three-Mark Tic-Tac-Toe
+        </span>
+        <h1 className="text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
+          Think three moves ahead in If u can
         </h1>
-        <p className="text-base leading-relaxed text-muted sm:text-lg">
-          A real-time multiplayer three-mark Tic-Tac-Toe platform with
-          persistent rooms, integrated chat, and competitive leaderboards.
+        <p className="max-w-lg text-base leading-relaxed text-muted">
+          A minimal, tactile multiplayer Tic-Tac-Toe where only your three most
+          recent marks survive on the board.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           <Link href="/room/create">
@@ -29,69 +29,165 @@ export default function HomePage() {
             </Button>
           </Link>
         </div>
-        <div className="flex flex-wrap items-center justify-center gap-3 pt-4">
-          <Link href="/login" className="text-sm text-muted hover:text-purple transition-colors">
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+          <Link
+            href="/login"
+            className="text-sm font-medium text-muted transition-colors hover:text-foreground"
+          >
             Sign in
           </Link>
           <span className="text-xs text-muted">·</span>
-          <Link href="/register" className="text-sm text-muted hover:text-purple transition-colors">
+          <Link
+            href="/register"
+            className="text-sm font-medium text-muted transition-colors hover:text-foreground"
+          >
             Create account
           </Link>
           <span className="text-xs text-muted">·</span>
-          <Link href="/leaderboard" className="text-sm text-muted hover:text-purple transition-colors">
+          <Link
+            href="/leaderboard"
+            className="text-sm font-medium text-muted transition-colors hover:text-foreground"
+          >
             Leaderboard
           </Link>
         </div>
       </section>
 
+      {/* Espresso & Cream Split Showcase */}
       <section
-        aria-label="Design system preview"
-        className="grid gap-4 sm:grid-cols-3"
+        aria-label="Game mechanics overview"
+        className="grid gap-6 md:grid-cols-2"
       >
-        <Card className="flex flex-col gap-3">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-semibold text-foreground">
-              Player X
-            </span>
-            <Badge variant="purple">#7048D8</Badge>
+        {/* Left Card: Radial Tick Dial + Cream Lower Sheet */}
+        <div className="flex flex-col overflow-hidden rounded-[28px] border border-border bg-[#1a1a1a] text-[#f2efe9]">
+          <div className="relative flex flex-col items-center justify-center px-6 py-10">
+            <div className="relative flex h-44 w-44 items-center justify-center">
+              <svg viewBox="0 0 160 160" className="h-full w-full" aria-hidden="true">
+                {DIAL_TICKS.map((tick) => {
+                  const angle = (tick * 10 * Math.PI) / 180;
+                  const isActive = tick >= 14 && tick <= 22;
+                  const inner = isActive ? 54 : 60;
+                  const outer = 72;
+                  const x1 = 80 + inner * Math.cos(angle);
+                  const y1 = 80 + inner * Math.sin(angle);
+                  const x2 = 80 + outer * Math.cos(angle);
+                  const y2 = 80 + outer * Math.sin(angle);
+                  return (
+                    <line
+                      key={tick}
+                      x1={x1}
+                      y1={y1}
+                      x2={x2}
+                      y2={y2}
+                      stroke={isActive ? "#f2efe9" : "rgba(242,239,233,0.22)"}
+                      strokeWidth={isActive ? "2.4" : "1.2"}
+                      strokeLinecap="round"
+                    />
+                  );
+                })}
+              </svg>
+              <div className="absolute flex flex-col items-center text-center">
+                <span className="text-4xl font-light tracking-tight text-[#f2efe9]">
+                  3<span className="text-sm align-top text-[#8e8a82] ml-0.5">max</span>
+                </span>
+                <span className="mt-0.5 text-[10px] uppercase tracking-[0.2em] text-[#8e8a82]">
+                  Active Marks
+                </span>
+              </div>
+            </div>
           </div>
-          <div className="flex h-16 items-center justify-center rounded-xl border border-purple/25 bg-purple-soft text-3xl font-bold text-purple">
-            X
-          </div>
-          <p className="text-xs text-muted">
-            Primary purple reserved for Player X marks and turn indicators.
-          </p>
-        </Card>
 
-        <Card className="flex flex-col gap-3">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-semibold text-foreground">
-              Player O
-            </span>
-            <Badge variant="orange">#FF873D</Badge>
-          </div>
-          <div className="flex h-16 items-center justify-center rounded-xl border border-orange/25 bg-orange-soft text-3xl font-bold text-orange">
-            O
-          </div>
-          <p className="text-xs text-muted">
-            Primary orange reserved for Player O marks and turn indicators.
-          </p>
-        </Card>
+          <div className="flex flex-1 flex-col justify-between gap-6 rounded-t-[26px] bg-[#ede9e1] px-6 py-6 text-[#1a1a1a]">
+            <div className="text-center">
+              <h2 className="text-xl font-semibold tracking-tight">
+                Three-Mark Rule
+              </h2>
+              <p className="mt-1 text-xs text-[#6b675f]">
+                No draws. Pure tactical foresight.
+              </p>
+              <div className="mt-5 grid grid-cols-2 gap-4 border-t border-[#d8d2c7] pt-4">
+                <div>
+                  <p className="text-xl font-light">4th</p>
+                  <p className="text-[11px] text-[#6b675f]">Move Fades Oldest</p>
+                </div>
+                <div>
+                  <p className="text-xl font-light">0</p>
+                  <p className="text-[11px] text-[#6b675f]">Stalemate Draws</p>
+                </div>
+              </div>
+            </div>
 
-        <Card className="flex flex-col gap-3">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-semibold text-foreground">
-              Highlights
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-1 rounded-full bg-[#242424] p-1 text-xs text-[#8e8a82]">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#524f4a] font-medium text-[#f2efe9]">
+                  X
+                </span>
+                <span className="px-2.5 text-[#f2efe9]">vs</span>
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#32302d] font-medium text-[#cfa073]">
+                  O
+                </span>
+              </div>
+              <Link href="/room/create">
+                <span className="inline-flex h-10 items-center justify-center rounded-full bg-[#1a1a1a] px-6 text-sm font-medium text-[#f2efe9] transition-colors hover:bg-[#303030]">
+                  Play
+                </span>
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Card: Organic Contour + Cream Lower Sheet */}
+        <div className="flex flex-col overflow-hidden rounded-[28px] border border-border bg-[#1a1a1a] text-[#f2efe9]">
+          <div className="relative flex flex-col items-center justify-center px-6 py-10">
+            <span className="mb-3 text-[10px] uppercase tracking-[0.22em] text-[#8e8a82]">
+              Fast
             </span>
-            <Badge variant="mint">#66BFA5</Badge>
+            <div className="flex items-center gap-4">
+              <span className="-rotate-90 text-[10px] uppercase tracking-[0.2em] text-[#8e8a82]">
+                Tactical
+              </span>
+              <div className="relative flex h-36 w-36 items-center justify-center">
+                <div
+                  className="h-32 w-32 rounded-[44%_56%_62%_38%/48%_40%_60%_52%] border border-[#f2efe9]/60"
+                  style={{
+                    background:
+                      "radial-gradient(circle at 65% 32%, rgba(168,139,138,0.65), rgba(62,52,52,0.5) 55%, rgba(26,26,26,0.95) 85%)",
+                  }}
+                />
+                <div className="absolute right-7 top-7 h-6 w-6 rounded-full bg-[#ede9e1] shadow-sm" />
+              </div>
+              <span className="rotate-90 text-[10px] uppercase tracking-[0.2em] text-[#8e8a82]">
+                Realtime
+              </span>
+            </div>
+            <span className="mt-3 text-[10px] uppercase tracking-[0.22em] text-[#8e8a82]">
+              Persistent
+            </span>
           </div>
-          <div className="flex h-16 items-center justify-center rounded-xl border border-mint/30 bg-mint-soft text-sm font-semibold text-mint">
-            Selected &amp; Confirmed
+
+          <div className="flex flex-1 flex-col justify-between gap-6 rounded-t-[26px] bg-[#ede9e1] px-6 py-6 text-[#1a1a1a]">
+            <div className="text-center">
+              <h2 className="text-xl font-semibold tracking-tight">
+                Live Rooms &amp; Chat
+              </h2>
+              <p className="mt-1 text-xs text-[#6b675f]">
+                6-character room codes, live presence, and saved match history.
+              </p>
+            </div>
+
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 rounded-full bg-[#242424] px-4 py-2 text-xs text-[#f2efe9]">
+                <span className="h-2 w-2 rounded-full bg-[#82a893]" />
+                <span>Realtime Sync</span>
+              </div>
+              <Link href="/room/join">
+                <span className="inline-flex h-10 items-center justify-center rounded-full bg-[#1a1a1a] px-6 text-sm font-medium text-[#f2efe9] transition-colors hover:bg-[#303030]">
+                  Join
+                </span>
+              </Link>
+            </div>
           </div>
-          <p className="text-xs text-muted">
-            Soft mint for success states, mark selection, and confirmations.
-          </p>
-        </Card>
+        </div>
       </section>
     </div>
   );

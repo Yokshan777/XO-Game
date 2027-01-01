@@ -3,45 +3,55 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  /* Brand & Player Colors */
-  --color-player-x: #7048d8;
-  --color-player-x-hover: #5e38c2;
-  --color-player-x-soft: rgba(112, 72, 216, 0.12);
+  /* Espresso & Cream Palette (Light / Warm Stone) */
+  --color-player-x: #6e5658;
+  --color-player-x-hover: #5a4547;
+  --color-player-x-soft: rgba(110, 86, 88, 0.14);
 
-  --color-player-o: #ff873d;
-  --color-player-o-hover: #ec742a;
-  --color-player-o-soft: rgba(255, 135, 61, 0.14);
+  --color-player-o: #a6784e;
+  --color-player-o-hover: #8e643e;
+  --color-player-o-soft: rgba(166, 120, 78, 0.15);
 
-  --color-accent: #66bfa5;
-  --color-accent-hover: #50a98f;
-  --color-accent-soft: rgba(102, 191, 165, 0.16);
+  --color-accent: #5e7d6c;
+  --color-accent-hover: #4d6959;
+  --color-accent-soft: rgba(94, 125, 108, 0.15);
 
-  /* Light Theme Neutrals */
-  --bg-main: #f8f7f4;
-  --bg-surface: #ffffff;
-  --bg-subtle: #f1efe9;
-  --text-primary: #25232b;
-  --text-secondary: #77747f;
-  --border-default: #e9e6ed;
-  --border-strong: #d4cfe0;
-  --danger: #d94c57;
-  --danger-soft: rgba(217, 76, 87, 0.12);
+  /* Light Theme Neutrals — Warm Alabaster & Espresso Ink */
+  --bg-main: #e9e5dc;
+  --bg-surface: #f4f1ea;
+  --bg-subtle: #ded9ce;
+  --text-primary: #1a1a1a;
+  --text-secondary: #6b675f;
+  --border-default: #d6d0c4;
+  --border-strong: #bdb6a7;
+  --danger: #b84a4a;
+  --danger-soft: rgba(184, 74, 74, 0.12);
 }
 
 .dark {
-  /* Dark Theme Neutrals */
-  --bg-main: #17161c;
-  --bg-surface: #222129;
-  --bg-subtle: #2b2934;
-  --text-primary: #f5f3f8;
-  --text-secondary: #a6a2af;
-  --border-default: #36333f;
-  --border-strong: #4a4657;
-  --color-player-x-soft: rgba(112, 72, 216, 0.22);
-  --color-player-o-soft: rgba(255, 135, 61, 0.2);
-  --color-accent-soft: rgba(102, 191, 165, 0.2);
-  --danger: #f06b75;
-  --danger-soft: rgba(240, 107, 117, 0.18);
+  /* Dark Theme Neutrals — Matte Charcoal & Warm Cream */
+  --bg-main: #181818;
+  --bg-surface: #222222;
+  --bg-subtle: #2b2b2b;
+  --text-primary: #f2efe9;
+  --text-secondary: #8e8a82;
+  --border-default: #2f2f2f;
+  --border-strong: #45423d;
+
+  --color-player-x: #b89c9e;
+  --color-player-x-hover: #cbb2b4;
+  --color-player-x-soft: rgba(184, 156, 158, 0.16);
+
+  --color-player-o: #cfa073;
+  --color-player-o-hover: #deb389;
+  --color-player-o-soft: rgba(207, 160, 115, 0.16);
+
+  --color-accent: #82a893;
+  --color-accent-hover: #96b9a5;
+  --color-accent-soft: rgba(130, 168, 147, 0.16);
+
+  --danger: #e07070;
+  --danger-soft: rgba(224, 112, 112, 0.16);
 }
 
 @theme inline {

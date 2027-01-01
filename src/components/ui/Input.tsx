@@ -24,9 +24,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           ref={ref}
           id={inputId}
           className={cn(
-            "h-10 w-full rounded-xl border border-border bg-background px-3.5 text-sm text-foreground placeholder:text-muted/80",
+            "h-11 w-full rounded-2xl border border-border bg-background px-4 text-sm text-foreground placeholder:text-muted/75",
             "transition-colors duration-150",
-            "focus:outline-none focus:border-purple focus:ring-2 focus:ring-purple/20",
+            "focus:outline-none focus:border-foreground/50 focus:ring-2 focus:ring-foreground/10",
             "disabled:opacity-50 disabled:cursor-not-allowed",
             error && "border-danger focus:border-danger focus:ring-danger/20",
             className

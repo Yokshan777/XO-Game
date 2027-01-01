@@ -19,23 +19,23 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    "bg-purple text-white hover:bg-purple-hover border border-transparent focus-visible:ring-purple/40",
+    "bg-[#1f1f1f] text-[#f2efe9] hover:bg-[#303030] dark:bg-[#ede9e1] dark:text-[#181818] dark:hover:bg-[#dfd9ce] border border-transparent focus-visible:ring-foreground/30",
   secondary:
-    "bg-orange text-white hover:bg-orange-hover border border-transparent focus-visible:ring-orange/40",
+    "bg-subtle text-foreground hover:bg-border border border-border focus-visible:ring-foreground/30",
   accent:
-    "bg-mint text-[#17161c] hover:bg-mint-hover border border-transparent focus-visible:ring-mint/40",
+    "bg-mint text-[#181818] hover:bg-mint-hover border border-transparent focus-visible:ring-mint/40",
   outline:
-    "bg-surface text-foreground border border-border hover:border-border-strong hover:bg-subtle focus-visible:ring-purple/30",
+    "bg-surface text-foreground border border-border-strong hover:bg-subtle focus-visible:ring-foreground/25",
   ghost:
-    "bg-transparent text-muted hover:text-foreground hover:bg-subtle border border-transparent focus-visible:ring-purple/30",
+    "bg-transparent text-muted hover:text-foreground hover:bg-subtle border border-transparent focus-visible:ring-foreground/25",
   danger:
     "bg-danger text-white hover:opacity-90 border border-transparent focus-visible:ring-danger/40",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: "h-9 px-3.5 text-sm rounded-lg gap-1.5",
-  md: "h-10 px-4 text-sm rounded-xl gap-2",
-  lg: "h-12 px-6 text-base rounded-xl gap-2.5",
+  sm: "h-9 px-4 text-sm rounded-full gap-1.5",
+  md: "h-10 px-5 text-sm rounded-full gap-2",
+  lg: "h-12 px-7 text-base rounded-full gap-2.5",
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
