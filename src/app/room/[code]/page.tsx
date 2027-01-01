@@ -2,6 +2,11 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
 import { RoomClient } from "./RoomClient";
 
+export const metadata = {
+  title: "Room — If u can",
+  description: "Play three-mark Tic-Tac-Toe in this room.",
+};
+
 export default async function RoomPage({
   params,
 }: {

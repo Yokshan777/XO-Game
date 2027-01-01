@@ -3,6 +3,12 @@ import { Check } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 
+export const metadata = {
+  title: "If u can — Multiplayer Tic-Tac-Toe",
+  description:
+    "Play real-time three-mark Tic-Tac-Toe with friends across devices, complete with persistent rooms, integrated chat, and leaderboards.",
+};
+
 export default function HomePage() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 px-4 py-10 sm:px-6 sm:py-14">
@@ -10,9 +16,7 @@ export default function HomePage() {
         {/* Editorial Hero Copy */}
         <section className="flex flex-col items-start gap-6 lg:col-span-7">
           <h1 className="font-display text-4xl font-bold leading-[1.12] tracking-tight text-foreground sm:text-5xl">
-            Think three moves ahead in{" "}
-            <span className="text-gradient-warm">If</span>{" "}
-            <span className="text-gradient-cool">u can</span>
+            If u can: think three moves ahead
           </h1>
 
           <div className="flex flex-wrap items-center gap-3">
@@ -26,6 +30,38 @@ export default function HomePage() {
                 Join Room
               </Button>
             </Link>
+          </div>
+        </section>
+
+        {/* How to Play */}
+        <section className="lg:col-span-12 mt-8 border-t border-border pt-8">
+          <h2 className="text-xl font-bold text-foreground mb-4">How to play</h2>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="rounded-xl border border-border bg-surface p-5">
+              <h3 className="text-sm font-semibold text-foreground mb-2">1. Place your marks</h3>
+              <p className="text-sm text-muted leading-relaxed">
+                On your turn, place your mark (X or O) in any empty cell. You
+                can have up to <span className="font-semibold">3 marks</span> on
+                the board at once.
+              </p>
+            </div>
+            <div className="rounded-xl border border-border bg-surface p-5">
+              <h3 className="text-sm font-semibold text-foreground mb-2">2. Move after 3 marks</h3>
+              <p className="text-sm text-muted leading-relaxed">
+                Once you have 3 marks on the board, you must{" "}
+                <span className="font-semibold">move one</span>: remove one of
+                your existing marks and place it in an empty cell. You can never
+                have more than 3 marks.
+              </p>
+            </div>
+            <div className="rounded-xl border border-border bg-surface p-5">
+              <h3 className="text-sm font-semibold text-foreground mb-2">3. Win by line</h3>
+              <p className="text-sm text-muted leading-relaxed">
+                Get <span className="font-semibold">3 of your marks in a
+                straight line</span> — horizontal, vertical, or diagonal — to win
+                the match.
+              </p>
+            </div>
           </div>
         </section>
 

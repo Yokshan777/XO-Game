@@ -1,34 +1,10 @@
-"use client";
+import LoginClient from "./_client";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { useAuth } from "@/components/auth/AuthProvider";
-import { AuthForm } from "@/app/login/_form";
-import { Card } from "@/components/ui/Card";
+export const metadata = {
+  title: "Log In — If u can",
+  description: "Sign in to your If u can account to save rooms, chat, and stats.",
+};
 
 export default function LoginPage() {
-  const { user, loading } = useAuth();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (user) {
-      router.push("/dashboard");
-    }
-  }, [user, router]);
-
-  if (loading) {
-    return (
-      <div className="flex min-h-[70vh] items-center justify-center bg-background">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-purple border-t-transparent" />
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex min-h-[calc(100vh-8rem)] flex-col items-center justify-center bg-background px-4 py-10">
-      <Card padding="lg" className="w-full max-w-md">
-        <AuthForm mode="login" />
-      </Card>
-    </div>
-  );
+  return <LoginClient />;
 }

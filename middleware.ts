@@ -26,11 +26,32 @@ export async function middleware(req: NextRequest) {
     }
   );
 
-  await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const isAuthPage =
+    req.nextUrl.pathname === "/login" ||
+    req.nextUrl.pathname === "/register";
+  const isDashboard = req.nextUrl.pathname.startsWith("/dashboard");
+
+  if (!user && isDashboard) {
+    return NextResponse.redirect(new URL("/login", req.url));
+  }
+
+  if (user && isAuthPage) {
+    return NextResponse.redirect(new URL("/dashboard", req.url));
+  }
 
   return response;
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/room/:path*", "/leaderboard"],
+  matcher: [
+    "/dashboard/:path*",
+    "/room/:path*",
+    "/leaderboard",
+    "/login",
+    "/register",
+  ],
 };

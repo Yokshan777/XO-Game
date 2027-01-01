@@ -7,6 +7,11 @@ import type { LeaderboardEntry } from "@/types/database";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = {
+  title: "Leaderboard — If u can",
+  description: "Registered players ranked by total wins and win percentage.",
+};
+
 export default async function LeaderboardPage() {
   const supabase = await createServerSupabaseClient();
 
