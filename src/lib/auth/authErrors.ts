@@ -31,18 +31,9 @@ export function formatAuthError(message: string): FormattedAuthError {
     };
   }
 
-  if (/email not confirmed/i.test(message)) {
-    return {
-      message:
-        "Your email is not confirmed yet. Check your inbox for the confirmation link.",
-      retryAfterSeconds: null,
-    };
-  }
-
   if (/invalid login credentials/i.test(message)) {
     return {
-      message:
-        "Invalid email or password. If you just signed up, confirm your email first.",
+      message: "Invalid email or password.",
       retryAfterSeconds: null,
     };
   }

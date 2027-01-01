@@ -33,10 +33,14 @@ export async function middleware(req: NextRequest) {
   const isAuthPage =
     req.nextUrl.pathname === "/login" ||
     req.nextUrl.pathname === "/register";
-  const isDashboard = req.nextUrl.pathname.startsWith("/dashboard");
+  const isProtected =
+    req.nextUrl.pathname.startsWith("/dashboard") ||
+    req.nextUrl.pathname.startsWith("/room");
 
-  if (!user && isDashboard) {
-    return NextResponse.redirect(new URL("/login", req.url));
+  if (!user && isProtected) {
+    const loginUrl = new URL("/login", req.url);
+    loginUrl.searchParams.set("next", req.nextUrl.pathname);
+    return NextResponse.redirect(loginUrl);
   }
 
   if (user && isAuthPage) {

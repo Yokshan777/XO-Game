@@ -2,21 +2,12 @@
 
 import Link from "next/link";
 import { useAuth } from "@/components/auth/AuthProvider";
-import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { BrandMark } from "@/components/ui/BrandMark";
-
-let _supabase: ReturnType<typeof createBrowserSupabaseClient> | null = null;
-function getSupabase() {
-  if (!_supabase) {
-    _supabase = createBrowserSupabaseClient();
-  }
-  return _supabase;
-}
 
 export default function JoinRoomClient() {
   const { user } = useAuth();
@@ -36,7 +27,7 @@ export default function JoinRoomClient() {
           <p className="mt-2 text-sm text-muted">
             Sign in with your account to join a room.
           </p>
-          <Link href="/login" className="mt-5 block">
+          <Link href="/login?next=/room/join" className="mt-5 block">
             <Button variant="primary" fullWidth>
               Sign in
             </Button>
@@ -47,21 +38,30 @@ export default function JoinRoomClient() {
   }
 
   const handleJoin = async (e: React.FormEvent) => {
-    const supabase = getSupabase();
     e.preventDefault();
     setError(null);
+
+    const code = roomCode.trim().toUpperCase();
+    if (!/^[A-Z0-9]{6}$/.test(code)) {
+      setError("Please enter a valid 6-character room code.");
+      return;
+    }
+
     setLoading(true);
 
     try {
-      const code = roomCode.trim().toUpperCase();
-      const { data, error: rpcError } = await supabase.rpc("join_room_by_code", {
-        p_room_code: code,
+      const res = await fetch("/api/rooms/join", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ roomCode: code }),
       });
 
-      if (rpcError) throw new Error(rpcError.message);
+      const json = (await res.json()) as { roomCode?: string; error?: string };
+      if (!res.ok) {
+        throw new Error(json.error ?? "Failed to join room");
+      }
 
-      const joinedCode = (data as { room_code?: string })?.room_code ?? code;
-      router.push(`/room/${joinedCode}`);
+      router.push(`/room/${json.roomCode ?? code}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to join room");
     } finally {

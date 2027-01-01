@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { validateEmailAddress } from "@/lib/auth/emailValidation";
 
 type Mode = "login" | "register";
 
@@ -20,6 +21,10 @@ export function AuthForm({
 }: AuthFormProps) {
   const { signIn, signUp, loading } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextPath = searchParams.get("next");
+  const redirectTarget =
+    nextPath && nextPath.startsWith("/") ? nextPath : "/dashboard";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
@@ -54,8 +59,29 @@ export function AuthForm({
     setError(null);
     setSuccess(null);
 
-    if (!isLogin && !trimmedUsername) {
-      setError("Username is required");
+    const emailCheck = validateEmailAddress(trimmedEmail);
+    if (!emailCheck.valid) {
+      setError(emailCheck.error ?? "Please enter a valid email address.");
+      return;
+    }
+
+    if (!isLogin) {
+      if (!trimmedUsername) {
+        setError("Username is required.");
+        return;
+      }
+      if (trimmedUsername.length < 3 || trimmedUsername.length > 24) {
+        setError("Username must be between 3 and 24 characters.");
+        return;
+      }
+      if (!/^[a-zA-Z0-9_-]+$/.test(trimmedUsername)) {
+        setError("Username can only contain letters, numbers, underscores, and hyphens.");
+        return;
+      }
+    }
+
+    if (password.length < 6) {
+      setError("Password must be at least 6 characters.");
       return;
     }
 
@@ -69,7 +95,7 @@ export function AuthForm({
     try {
       if (isLogin) {
         const { error: err, retryAfterSeconds } = await signIn(
-          trimmedEmail,
+          emailCheck.normalized,
           password
         );
         if (err) {
@@ -80,11 +106,11 @@ export function AuthForm({
           setSubmitting(false);
           return;
         }
-        setSuccess("Welcome back! Redirecting to dashboard...");
-        router.replace("/dashboard");
+        setSuccess("Welcome back! Redirecting...");
+        router.replace(redirectTarget);
       } else {
         const { error: err, retryAfterSeconds } = await signUp(
-          trimmedEmail,
+          emailCheck.normalized,
           password,
           trimmedUsername
         );
@@ -97,8 +123,8 @@ export function AuthForm({
           setSubmitting(false);
           return;
         }
-        setSuccess("Account created! Redirecting to dashboard...");
-        router.replace("/dashboard");
+        setSuccess("Account created! Redirecting...");
+        router.replace(redirectTarget);
       }
     } catch {
       setError("Something went wrong. Please try again.");

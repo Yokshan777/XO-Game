@@ -1,7 +1,7 @@
 import type { BoardState } from "./game";
 
 export type PlayerSymbol = "X" | "O";
-export type RoomStatus = "waiting" | "active" | "completed" | "archived";
+export type RoomStatus = "waiting" | "active" | "completed" | "archived" | "closed";
 export type GameStatus = "waiting" | "active" | "completed" | "abandoned";
 export type MatchResultType = "x_win" | "o_win" | "draw";
 export type GameType = "xo_three_mark";
@@ -23,6 +23,7 @@ export interface Room {
   created_by: string;
   created_at: string;
   updated_at: string;
+  expires_at?: string;
   room_participants?: RoomParticipant[];
   games?: Game[];
 }
@@ -164,6 +165,14 @@ export type Database = {
         Returns: Json;
       };
       start_rematch: {
+        Args: { p_room_id: string };
+        Returns: Json;
+      };
+      leave_room: {
+        Args: { p_room_id: string };
+        Returns: Json;
+      };
+      close_room: {
         Args: { p_room_id: string };
         Returns: Json;
       };

@@ -3,16 +3,18 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { formatAuthError } from "@/lib/auth/authErrors";
+import { validateEmailAddress } from "@/lib/auth/emailValidation";
 
-export type UserRole = "guest" | "registered";
+export type UserRole = "registered";
 
 export interface AppUser {
   id: string;
   email: string | null;
   username: string | null;
   avatar_url: string | null;
-  is_guest: boolean;
+  is_guest: false;
   role: UserRole;
+  created_at?: string;
 }
 
 interface AuthActionResult {
@@ -46,8 +48,9 @@ function mapProfile(profile: RawProfile, email: string | null): AppUser {
     email,
     username: profile.username ?? null,
     avatar_url: profile.avatar_url ?? null,
-    is_guest: !!profile.is_guest,
-    role: profile.is_guest ? "guest" : "registered",
+    is_guest: false,
+    role: "registered",
+    created_at: profile.created_at,
   };
 }
 
@@ -89,8 +92,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         email: session.user.email ?? null,
         username: (meta.username as string | undefined) ?? session.user.email?.split("@")[0] ?? "Player",
         avatar_url: (meta.avatar_url as string | undefined) ?? null,
-        is_guest: Boolean(meta.is_guest),
-        role: meta.is_guest ? "guest" : "registered",
+        is_guest: false,
+        role: "registered",
+        created_at: session.user.created_at,
       });
     } else {
       setUser(mapProfile(profile, session.user.email ?? null));
@@ -118,8 +122,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refreshProfile]);
 
   const signIn = useCallback(async (email: string, password: string) => {
+    const emailCheck = validateEmailAddress(email);
+    if (!emailCheck.valid) {
+      return { error: emailCheck.error ?? "Invalid email address." };
+    }
+
     const supabase = getBrowserSupabase();
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await supabase.auth.signInWithPassword({
+      email: emailCheck.normalized,
+      password,
+    });
     if (error) {
       const formatted = formatAuthError(error.message);
       return {
@@ -132,12 +144,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refreshProfile]);
 
   const signUp = useCallback(async (email: string, password: string, username: string) => {
+    const emailCheck = validateEmailAddress(email);
+    if (!emailCheck.valid) {
+      return {
+        error: emailCheck.error ?? "Invalid email address.",
+        retryAfterSeconds: null,
+      };
+    }
+
+    const cleanUsername = username.trim();
+    if (cleanUsername.length < 3 || cleanUsername.length > 24) {
+      return {
+        error: "Username must be between 3 and 24 characters.",
+        retryAfterSeconds: null,
+      };
+    }
+
     const supabase = getBrowserSupabase();
     const { data, error } = await supabase.auth.signUp({
-      email,
+      email: emailCheck.normalized,
       password,
       options: {
-        data: { username },
+        data: { username: cleanUsername, is_guest: false },
       },
     });
 

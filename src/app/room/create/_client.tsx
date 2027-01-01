@@ -2,20 +2,11 @@
 
 import Link from "next/link";
 import { useAuth } from "@/components/auth/AuthProvider";
-import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { BrandMark } from "@/components/ui/BrandMark";
-
-let _supabase: ReturnType<typeof createBrowserSupabaseClient> | null = null;
-function getSupabase() {
-  if (!_supabase) {
-    _supabase = createBrowserSupabaseClient();
-  }
-  return _supabase;
-}
 
 export default function CreateRoomClient() {
   const { user } = useAuth();
@@ -33,9 +24,9 @@ export default function CreateRoomClient() {
             Sign in to create a room
           </h2>
           <p className="mt-2 text-sm text-muted">
-            Sign in with your account to create a room.
+            Sign in with your account to create a private room.
           </p>
-          <Link href="/login" className="mt-5 block">
+          <Link href="/login?next=/room/create" className="mt-5 block">
             <Button variant="primary" fullWidth>
               Sign in
             </Button>
@@ -46,24 +37,19 @@ export default function CreateRoomClient() {
   }
 
   const handleCreate = async () => {
-    const supabase = getSupabase();
     setLoading(true);
     setError(null);
 
     try {
-      const { data, error: rpcError } = await supabase.rpc("create_room", {
-        p_game_type: "xo_three_mark",
-      });
+      const res = await fetch("/api/rooms/create", { method: "POST" });
+      const json = (await res.json()) as { roomCode?: string; error?: string };
 
-      if (rpcError) throw new Error(rpcError.message);
-
-      const createdCode = (data as { room?: { room_code?: string } })?.room?.room_code;
-      if (!createdCode) {
-        throw new Error("Room code was not returned");
+      if (!res.ok || !json.roomCode) {
+        throw new Error(json.error ?? "Failed to create room");
       }
 
-      setRoomCode(createdCode);
-      router.push(`/room/${createdCode}`);
+      setRoomCode(json.roomCode);
+      router.push(`/room/${json.roomCode}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to create room");
     } finally {

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Check,
   ChevronDown,
@@ -9,12 +10,13 @@ import {
   Copy,
   Gamepad2,
   Link2,
+  LogOut,
   MessageSquare,
   RefreshCw,
+  ShieldAlert,
   Wifi,
   WifiOff,
 } from "lucide-react";
-import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useRealtimeRoom } from "@/hooks/useRealtimeRoom";
 import { Board } from "@/components/game/Board";
@@ -27,14 +29,6 @@ import type { Database } from "@/types/database";
 
 type Room = Database["public"]["Tables"]["rooms"]["Row"];
 
-let _supabase: ReturnType<typeof createBrowserSupabaseClient> | null = null;
-function getSupabase() {
-  if (!_supabase) {
-    _supabase = createBrowserSupabaseClient();
-  }
-  return _supabase;
-}
-
 interface RoomClientProps {
   initialRoom: Room;
   roomCode: string;
@@ -42,6 +36,7 @@ interface RoomClientProps {
 
 export function RoomClient({ initialRoom, roomCode }: RoomClientProps) {
   const { user, loading: authLoading } = useAuth();
+  const router = useRouter();
   const {
     room,
     participants,
@@ -57,6 +52,7 @@ export function RoomClient({ initialRoom, roomCode }: RoomClientProps) {
   });
 
   const [joining, setJoining] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -90,6 +86,33 @@ export function RoomClient({ initialRoom, roomCode }: RoomClientProps) {
 
   const playerXOnline = playerX ? onlineUserIds.has(playerX.user_id) : false;
   const playerOOnline = playerO ? onlineUserIds.has(playerO.user_id) : false;
+  const isClosed = room.status === "closed" || room.status === "archived";
+  const isCompleted =
+    room.status === "completed" || game?.game_status === "completed";
+  const opponent = participants.find((p) => p.user_id !== user?.id);
+  const opponentOnline = opponent ? onlineUserIds.has(opponent.user_id) : false;
+  const isPlayerDisconnected =
+    Boolean(myParticipant) && isFull && !isClosed && !isCompleted && !opponentOnline;
+  const unauthorizedThirdPlayer = Boolean(user && isFull && !myParticipant);
+
+  const roomStatusBadge = (() => {
+    if (isClosed) {
+      return <Badge variant="danger">Room Closed</Badge>;
+    }
+    if (isCompleted) {
+      return <Badge variant="mint">Match Completed</Badge>;
+    }
+    if (isPlayerDisconnected) {
+      return <Badge variant="orange">Player Disconnected</Badge>;
+    }
+    if (isFull && game?.game_status === "active") {
+      return <Badge variant="mint">Active Match</Badge>;
+    }
+    if (isFull) {
+      return <Badge variant="mint">Ready to Play</Badge>;
+    }
+    return <Badge variant="orange">Waiting for Opponent</Badge>;
+  })();
 
   const handleCopyCode = async () => {
     await navigator.clipboard.writeText(roomCode);
@@ -108,16 +131,35 @@ export function RoomClient({ initialRoom, roomCode }: RoomClientProps) {
     setJoining(true);
     setError(null);
     try {
-      const supabase = getSupabase();
-      const { error: rpcError } = await supabase.rpc("join_room_by_code", {
-        p_room_code: roomCode,
+      const res = await fetch("/api/rooms/join", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ roomCode }),
       });
-      if (rpcError) throw new Error(rpcError.message);
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(json.error ?? "Could not join room");
       await refreshRoomState();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not join room");
     } finally {
       setJoining(false);
+    }
+  };
+
+  const handleLeaveOrCloseRoom = async () => {
+    setLeaving(true);
+    setError(null);
+    try {
+      const endpoint = isFull
+        ? `/api/rooms/${roomCode}/leave`
+        : `/api/rooms/${roomCode}/close`;
+      const res = await fetch(endpoint, { method: "POST" });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(json.error ?? "Could not close room");
+      router.push("/dashboard");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not leave room");
+      setLeaving(false);
     }
   };
 
@@ -183,27 +225,39 @@ export function RoomClient({ initialRoom, roomCode }: RoomClientProps) {
 
           <div className="flex flex-wrap items-center gap-2">
             {connectionBadge}
-            <Badge variant={isFull ? "mint" : "orange"}>
-              {isFull ? "Match Ready" : "Waiting for Player 2"}
-            </Badge>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleCopyInviteLink}
-              className="gap-1.5"
-            >
-              {copiedLink ? (
-                <>
-                  <Check className="h-3.5 w-3.5 text-mint" />
-                  Copied Link
-                </>
-              ) : (
-                <>
-                  <Link2 className="h-3.5 w-3.5" />
-                  Invite Link
-                </>
-              )}
-            </Button>
+            {roomStatusBadge}
+            {!isClosed && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleCopyInviteLink}
+                className="gap-1.5"
+              >
+                {copiedLink ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-mint" />
+                    Copied Link
+                  </>
+                ) : (
+                  <>
+                    <Link2 className="h-3.5 w-3.5" />
+                    Invite Link
+                  </>
+                )}
+              </Button>
+            )}
+            {myParticipant && !isClosed && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleLeaveOrCloseRoom}
+                disabled={leaving}
+                className="gap-1.5 text-danger hover:text-danger"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                {leaving ? "Closing..." : isFull ? "Leave Room" : "Close Room"}
+              </Button>
+            )}
           </div>
         </div>
 
@@ -234,9 +288,7 @@ export function RoomClient({ initialRoom, roomCode }: RoomClientProps) {
                     </Badge>
                   ) : null}
                 </div>
-                <p className="text-[11px] text-muted">
-                  Player X {playerX?.profiles?.is_guest ? "· Guest" : ""}
-                </p>
+                <p className="text-[11px] text-muted">Player X</p>
               </div>
             </div>
             {playerX ? (
@@ -272,9 +324,7 @@ export function RoomClient({ initialRoom, roomCode }: RoomClientProps) {
                     </Badge>
                   ) : null}
                 </div>
-                <p className="text-[11px] text-muted">
-                  Player O {playerO?.profiles?.is_guest ? "· Guest" : ""}
-                </p>
+                <p className="text-[11px] text-muted">Player O</p>
               </div>
             </div>
             {playerO ? (
@@ -295,16 +345,41 @@ export function RoomClient({ initialRoom, roomCode }: RoomClientProps) {
           </Card>
         </div>
 
-        {/* Waiting state or Join prompt */}
-        {!isFull && (
+        {/* Room Closed / Unauthorized 3rd Player / Waiting / Join Prompt */}
+        {isClosed ? (
+          <Card padding="lg" className="flex flex-col items-center gap-4 text-center">
+            <p className="text-base font-semibold text-foreground">
+              This room is closed
+            </p>
+            <p className="text-xs text-muted max-w-md">
+              This match has ended or was closed by a player. Create a new room to play again.
+            </p>
+            <Link href="/dashboard">
+              <Button variant="primary">Back to Dashboard</Button>
+            </Link>
+          </Card>
+        ) : unauthorizedThirdPlayer ? (
+          <Card padding="lg" className="flex flex-col items-center gap-4 text-center">
+            <ShieldAlert className="h-8 w-8 text-danger" aria-hidden="true" />
+            <p className="text-base font-semibold text-foreground">
+              Room is full (2/2 players)
+            </p>
+            <p className="text-xs text-muted max-w-md">
+              Only the two assigned players can participate in this private room.
+            </p>
+            <Link href="/dashboard">
+              <Button variant="primary">Back to Dashboard</Button>
+            </Link>
+          </Card>
+        ) : !isFull && (
           <Card padding="lg" className="flex flex-col items-center gap-4 text-center">
             {!authLoading && !user ? (
               <>
                 <p className="text-sm font-medium text-foreground">
-                  Sign in or enter as a guest to join this room.
+                  Sign in with your account to join this room.
                 </p>
-                <Link href="/login">
-                  <Button variant="primary">Sign in / Play as Guest</Button>
+                <Link href={`/login?next=/room/${roomCode}`}>
+                  <Button variant="primary">Sign in</Button>
                 </Link>
               </>
             ) : !myParticipant && room.status === "waiting" ? (
@@ -342,7 +417,7 @@ export function RoomClient({ initialRoom, roomCode }: RoomClientProps) {
             Desktop: Board prominently displayed with Chat directly underneath.
             Mobile: Independently collapsible Game (default open) & Chat (default collapsed),
             both kept mounted to preserve board state, scroll position, drafts, and subscriptions. */}
-        {isFull && game ? (
+        {isFull && game && !isClosed && !unauthorizedThirdPlayer ? (
           <div className="flex flex-col gap-4">
             {/* Mobile Game Collapsible Header */}
             <div className="lg:hidden">

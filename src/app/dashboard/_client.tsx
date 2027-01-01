@@ -105,25 +105,23 @@ export default function DashboardClient() {
         setRooms(mappedRooms);
       }
 
-      if (!user.is_guest) {
-        const [{ data: statRow }, { data: matchRows }] = await Promise.all([
-          supabase
-            .from("player_statistics")
-            .select("*")
-            .eq("user_id", user.id)
-            .maybeSingle(),
-          supabase
-            .from("match_results")
-            .select("id, game_id, result_type, winner_id, completed_at")
-            .or(`player_x_id.eq.${user.id},player_o_id.eq.${user.id}`)
-            .order("completed_at", { ascending: false })
-            .limit(10),
-        ]);
+      const [{ data: statRow }, { data: matchRows }] = await Promise.all([
+        supabase
+          .from("player_statistics")
+          .select("*")
+          .eq("user_id", user.id)
+          .maybeSingle(),
+        supabase
+          .from("match_results")
+          .select("id, game_id, result_type, winner_id, completed_at")
+          .or(`player_x_id.eq.${user.id},player_o_id.eq.${user.id}`)
+          .order("completed_at", { ascending: false })
+          .limit(10),
+      ]);
 
-        if (active) {
-          setStats(statRow ?? null);
-          setMatches((matchRows as DashboardMatchItem[]) ?? []);
-        }
+      if (active) {
+        setStats(statRow ?? null);
+        setMatches((matchRows as DashboardMatchItem[]) ?? []);
       }
 
       if (active) {
@@ -153,7 +151,7 @@ export default function DashboardClient() {
       <div className="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-16 text-center">
         <h1 className="text-2xl font-bold text-foreground">Sign in required</h1>
         <p className="text-sm text-muted">
-          Sign in or enter as a guest to access your If u can dashboard.
+          Sign in with your account to access your If u can dashboard.
         </p>
         <Link href="/login">
           <Button variant="primary">Go to Sign in</Button>
@@ -166,7 +164,10 @@ export default function DashboardClient() {
     (r) => r.status === "waiting" || r.status === "active"
   );
   const previousRooms = rooms.filter(
-    (r) => r.status === "completed" || r.status === "archived"
+    (r) =>
+      r.status === "completed" ||
+      r.status === "archived" ||
+      r.status === "closed"
   );
   const winRate =
     stats && stats.total_games > 0
@@ -182,14 +183,10 @@ export default function DashboardClient() {
             <h1 className="text-2xl font-bold text-foreground">
               Welcome, {user.username ?? "Player"}
             </h1>
-            <Badge variant={user.is_guest ? "neutral" : "mint"}>
-              {user.is_guest ? "Guest" : "Registered"}
-            </Badge>
+            <Badge variant="mint">Registered</Badge>
           </div>
           <p className="mt-1 text-sm text-muted">
-            {user.is_guest
-              ? "Guest sessions support room play and chat. Register to save permanent stats."
-              : "Manage your active matches, reopen saved rooms, and track your rank."}
+            Manage your active matches, reopen saved rooms, and track your rank.
           </p>
         </div>
 
@@ -247,43 +244,32 @@ export default function DashboardClient() {
             <h2 className="text-base font-semibold text-foreground">
               Player Stats
             </h2>
-            {!user.is_guest ? (
-              <Badge variant="mint">{winRate}% Win</Badge>
-            ) : (
-              <Badge variant="neutral">Guest</Badge>
-            )}
+            <Badge variant="mint">{winRate}% Win</Badge>
           </div>
-          {user.is_guest ? (
-            <p className="text-xs text-muted">
-              Create a registered account to track permanent wins, losses, and
-              leaderboard rank.
-            </p>
-          ) : (
-            <div className="grid grid-cols-4 gap-2 text-center">
-              <div className="rounded-xl bg-subtle p-2">
-                <p className="text-lg font-bold text-mint">{stats?.wins ?? 0}</p>
-                <p className="text-[11px] text-muted">Wins</p>
-              </div>
-              <div className="rounded-xl bg-subtle p-2">
-                <p className="text-lg font-bold text-foreground">
-                  {stats?.losses ?? 0}
-                </p>
-                <p className="text-[11px] text-muted">Losses</p>
-              </div>
-              <div className="rounded-xl bg-subtle p-2">
-                <p className="text-lg font-bold text-foreground">
-                  {stats?.draws ?? 0}
-                </p>
-                <p className="text-[11px] text-muted">Draws</p>
-              </div>
-              <div className="rounded-xl bg-subtle p-2">
-                <p className="text-lg font-bold text-foreground">
-                  {stats?.total_games ?? 0}
-                </p>
-                <p className="text-[11px] text-muted">Total</p>
-              </div>
+          <div className="grid grid-cols-4 gap-2 text-center">
+            <div className="rounded-xl bg-subtle p-2">
+              <p className="text-lg font-bold text-mint">{stats?.wins ?? 0}</p>
+              <p className="text-[11px] text-muted">Wins</p>
             </div>
-          )}
+            <div className="rounded-xl bg-subtle p-2">
+              <p className="text-lg font-bold text-foreground">
+                {stats?.losses ?? 0}
+              </p>
+              <p className="text-[11px] text-muted">Losses</p>
+            </div>
+            <div className="rounded-xl bg-subtle p-2">
+              <p className="text-lg font-bold text-foreground">
+                {stats?.draws ?? 0}
+              </p>
+              <p className="text-[11px] text-muted">Draws</p>
+            </div>
+            <div className="rounded-xl bg-subtle p-2">
+              <p className="text-lg font-bold text-foreground">
+                {stats?.total_games ?? 0}
+              </p>
+              <p className="text-[11px] text-muted">Total</p>
+            </div>
+          </div>
         </Card>
       </div>
 
@@ -385,9 +371,8 @@ export default function DashboardClient() {
         </Card>
       </div>
 
-      {/* Match History (Registered users) */}
-      {!user.is_guest ? (
-        <Card padding="md" className="flex flex-col gap-4">
+      {/* Match History */}
+      <Card padding="md" className="flex flex-col gap-4">
           <h2 className="text-base font-semibold text-foreground">
             Recent Match History
           </h2>
@@ -428,7 +413,6 @@ export default function DashboardClient() {
             </div>
           )}
         </Card>
-      ) : null}
     </div>
   );
 }
